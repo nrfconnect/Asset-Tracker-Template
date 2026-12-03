@@ -348,22 +348,6 @@ def hex_file_patched():
     pytest.fail("No matching firmware .hex file found in the artifacts directory")
 
 @pytest.fixture(scope="session")
-def hex_file_mqtt():
-    # Skip if not thingy91x since MQTT build is only available for thingy91x
-    if DUT_DEVICE_TYPE != 'thingy91x':
-        pytest.skip("mqtt build is only available for thingy91x")
-
-    # Search for the firmware hex file in the artifacts folder
-    artifacts_dir = "artifacts/"
-    hex_pattern = f"asset-tracker-template-{r"[0-9a-z\.]+"}-mqtt-{DUT_DEVICE_TYPE}-{SOC_FAMILY}.hex"
-
-    for file in os.listdir(artifacts_dir):
-        if re.match(hex_pattern, file):
-            return os.path.join(artifacts_dir, file)
-
-    pytest.fail("No matching firmware .hex file found in the artifacts directory")
-
-@pytest.fixture(scope="session")
 def hex_file_ext_gnss():
     # Skip if not nrf9151dk since external GNSS build is only available for nrf9151dk
     if DUT_DEVICE_TYPE != 'nrf9151dk':

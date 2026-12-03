@@ -27,10 +27,6 @@ inputs:
     type: boolean
     required: false
     default: false
-  mqtt:
-    type: boolean
-    required: false
-    default: false
   modem_trace:
     type: boolean
     required: false
@@ -74,9 +70,6 @@ runs:
             params+=("-DCONFIG_NRF_CLOUD_COAP_SEC_TAG=2147483667")
             params+=("-DCONFIG_NRF_CLOUD_COAP_JWT_SEC_TAG=16842753")
           fi
-        fi
-        if [[ "${{ inputs.mqtt }}" == "true" ]]; then
-          params+=("-DEXTRA_CONF_FILE=$(pwd)/../examples/modules/cloud/overlay-mqtt.conf")
         fi
         if [[ "${{ inputs.modem_trace }}" == "true" ]]; then
           params+=("-DEXTRA_CONF_FILE=overlay-modem-trace-over-uart.conf")

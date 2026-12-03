@@ -1,11 +1,10 @@
 # Modifying the template
 
-This guide explains how to modify the Asset Tracker Template to fit your use case. It covers common tasks such as adding new zbus events, integrating new sensors, creating your own modules, and replacing the default cloud backend.
+This guide explains how to modify the Asset Tracker Template to fit your use case. It covers common tasks such as adding new zbus events, integrating new sensors, and creating your own modules.
 
 - [Add a new zbus event](#add-a-new-zbus-event)
 - [Add a new environmental sensor](#add-a-new-environmental-sensor)
 - [Add your own module](#add-your-own-module)
-- [Enable support for MQTT](#enable-support-for-mqtt)
 
 ## Add a new zbus event
 
@@ -734,97 +733,3 @@ uart:~$
 Each invocation publishes a `DUMMY_SAMPLE_REQUEST` to `dummy_chan`. The module's state machine handles it, increments its internal counter, and publishes a `DUMMY_SAMPLE_RESPONSE`. The shell's listener prints the counter value, confirming the round trip works end to end.
 
 You can extend this dummy module by adding new message types, state variables, and processing logic to fit your specific use case.
-
-## Enable support for MQTT
-
-To connect to a generic MQTT server using the Asset Tracker Template, you can use the example Cloud module provided under `examples/modules/cloud`. This module replaces the default nRF Cloud CoAP cloud integration with a flexible MQTT client implementation.
-
-The MQTT module has the following default configuration:
-
-- **Broker hostname**: [mqtt.nordicsemi.academy](https://mqtt.nordicsemi.academy)
-- **Device and client ID**: The International Mobile Equipment Identity (IMEI)
-- **Port**: 8883
-- **TLS**: Yes
-- **Authentication**: Server only
-- **CA certificate**: `examples/modules/cloud/creds/mqtt.nordicsemi.academy.pem`
-- **Publish topic**: `<IMEI>/att-pub-topic`
-- **Subscribe topic**: `<IMEI>/att-sub-topic`
-
-### Configuration
-
-You set the configuration for the MQTT stack through the `examples/modules/cloud/overlay-mqtt.conf` file and the Kconfig options defined in `examples/modules/cloud/Kconfig.cloud_mqtt`. The following options are the main ones for controlling the MQTT module:
-
-- `CONFIG_APP_CLOUD_MQTT`
-- `CONFIG_APP_CLOUD_MQTT_PROVISION_CREDENTIALS`
-- `CONFIG_APP_CLOUD_MQTT_HOSTNAME`
-- `CONFIG_APP_CLOUD_MQTT_CLIENT_ID`
-- `CONFIG_APP_CLOUD_MQTT_CLIENT_ID_BUFFER_SIZE`
-- `CONFIG_APP_CLOUD_MQTT_TOPIC_SIZE_MAX`
-- `CONFIG_APP_CLOUD_MQTT_PUB_TOPIC`
-- `CONFIG_APP_CLOUD_MQTT_SUB_TOPIC`
-- `CONFIG_APP_CLOUD_MQTT_SHELL`
-- `CONFIG_APP_CLOUD_MQTT_PAYLOAD_BUFFER_MAX_SIZE`
-- `CONFIG_APP_CLOUD_MQTT_SHADOW_RESPONSE_BUFFER_MAX_SIZE`
-- `CONFIG_APP_CLOUD_MQTT_BACKOFF_INITIAL_SECONDS`
-- `CONFIG_APP_CLOUD_MQTT_BACKOFF_TYPE_LINEAR`
-- `CONFIG_APP_CLOUD_MQTT_BACKOFF_TYPE_EXPONENTIAL`
-- `CONFIG_APP_CLOUD_MQTT_BACKOFF_TYPE_NONE`
-- `CONFIG_APP_CLOUD_MQTT_BACKOFF_LINEAR_INCREMENT_SECONDS`
-- `CONFIG_APP_CLOUD_MQTT_BACKOFF_MAX_SECONDS`
-- `CONFIG_APP_CLOUD_MQTT_THREAD_STACK_SIZE`
-- `CONFIG_APP_CLOUD_MQTT_MESSAGE_QUEUE_SIZE`
-- `CONFIG_APP_CLOUD_MQTT_WATCHDOG_TIMEOUT_SECONDS`
-- `CONFIG_APP_CLOUD_MQTT_MSG_PROCESSING_TIMEOUT_SECONDS`
-
-### Use the MQTT cloud example
-
-To try out the MQTT cloud example, complete the following steps:
-
-1. Build and flash the application with the MQTT overlay.
-
-    In the template's `app` folder, run the following command:
-
-    ```sh
-    west build -p -b thingy91x/nrf9151/ns -- -DEXTRA_CONF_FILE="$(pwd)/../examples/modules/cloud/overlay-mqtt.conf" && west flash --erase --skip-rebuild
-    ```
-
-1. Observe that the device connects to the broker.
-
-1. Test the connection using the following shell command:
-
-    ```bash
-    uart:~$ att_cloud_publish_mqtt test-payload
-    Sending on payload channel: "data":"test-payload","ts":1746534066186 (40 bytes)
-    [00:00:18.607,421] <dbg> cloud: on_cloud_payload_json: MQTT Publish Details:
-    [00:00:18.607,482] <dbg> cloud: on_cloud_payload_json:  -Payload: "data":"test-payload","ts":1746534066186
-    [00:00:18.607,513] <dbg> cloud: on_cloud_payload_json:  -Payload Length: 40
-    [00:00:18.607,543] <dbg> cloud: on_cloud_payload_json:  -Topic: 359404230261381/att-pub-topic
-    [00:00:18.607,574] <dbg> cloud: on_cloud_payload_json:  -Topic Size: 29
-    [00:00:18.607,635] <dbg> cloud: on_cloud_payload_json:  -QoS: 1
-    [00:00:18.607,635] <dbg> cloud: on_cloud_payload_json:  -Message ID: 1
-    [00:00:18.607,696] <dbg> mqtt_helper: mqtt_helper_publish: Publishing to topic: 359404230261381/att-pub-topic
-    [00:00:19.141,235] <dbg> mqtt_helper: mqtt_evt_handler: MQTT_EVT_PUBACK: id = 1 result = 0
-    [00:00:19.141,265] <dbg> cloud: on_mqtt_puback: Publish acknowledgment received, message id: 1
-    [00:00:19.141,296] <dbg> mqtt_helper: mqtt_helper_poll_loop: Polling on socket fd: 0
-    [00:00:48.653,503] <dbg> mqtt_helper: mqtt_helper_poll_loop: Polling on socket fd: 0
-    [00:00:49.587,463] <dbg> mqtt_helper: mqtt_evt_handler: MQTT_EVT_PINGRESP
-    [00:00:49.587,493] <dbg> mqtt_helper: mqtt_helper_poll_loop: Polling on socket fd: 0
-    [00:01:18.697,692] <dbg> mqtt_helper: mqtt_helper_poll_loop: Polling on socket fd: 0
-    [00:01:19.350,921] <dbg> mqtt_helper: mqtt_evt_handler: MQTT_EVT_PINGRESP
-    ```
-
-### Module state machine
-
-The MQTT Cloud module implements an internal state machine to manage the connection and reconnection logic, with the following states and transitions:
-
-![Cloud MQTT module state diagram](../images/cloud_mqtt_module_state_diagram.svg)
-
-### Limitations
-
-The MQTT Cloud module demonstrates how to replace the template's default nRF Cloud CoAP Cloud module with an MQTT-based implementation. It is not a fully featured solution and has the following limitations:
-
-- **Sensor and location support**: The MQTT module does not encode or send sensor or location data to the broker. You can send test payloads using the `att_cloud_publish_mqtt` shell command.
-- **FOTA support**: The MQTT module does not support firmware over-the-air (FOTA) updates, because these rely on nRF Cloud CoAP functionality, which is a dependency of the FOTA module.
-- **Stub channel for FOTA**: To prevent build errors, the MQTT module includes a placeholder channel declaration for FOTA. If your application needs FOTA, implement a custom module tailored to your chosen cloud and FOTA service.
-
-For production use, Nordic Semiconductor recommends the default nRF Cloud CoAP Cloud module, which provides comprehensive support for FOTA and other advanced features.
