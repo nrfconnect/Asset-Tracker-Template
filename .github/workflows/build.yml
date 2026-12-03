@@ -52,11 +52,6 @@ on:
         type: boolean
         required: false
         default: false
-      build_thingy91x_mqtt:
-        description: Build the thingy91x firmware with the MQTT cloud module
-        type: boolean
-        required: false
-        default: false
       build_thingy91x_buffer_flash:
         description: Build the thingy91x firmware with the flash buffer backend
         type: boolean
@@ -366,17 +361,6 @@ jobs:
           version: ${{ env.VERSION }}-debug
           path: asset-tracker-template/app
           debug: true
-
-      # Asset Tracker Template firmware build with MQTT cloud module for Thingy91x
-      - name: Build thingy91x firmware with MQTT cloud module
-        if: ${{ inputs.build_thingy91x_mqtt || env.build_type == 'all' }}
-        uses: ./asset-tracker-template/.github/actions/build-step
-        with:
-          board: thingy91x/nrf9151/ns
-          short_board: thingy91x
-          version: ${{ env.VERSION }}-mqtt
-          path: asset-tracker-template/app
-          mqtt: true
 
       - name: Build thingy91x firmware with buffered mode flash backend
         if: ${{ inputs.build_thingy91x_buffer_flash || env.build_type == 'release' || env.build_type == 'all' }}
