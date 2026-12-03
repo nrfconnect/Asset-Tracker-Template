@@ -100,7 +100,6 @@ jobs:
       build_nrf9151dk_base: ${{ steps.setup.outputs.build_nrf9151dk_base == 'true' }}
       build_nrf9251dk_base: ${{ steps.setup.outputs.build_nrf9251dk_base == 'true' }}
       build_thingy91x_debug: ${{ steps.setup.outputs.build_thingy91x_debug == 'true' }}
-      build_thingy91x_mqtt: ${{ steps.setup.outputs.build_thingy91x_mqtt == 'true' }}
       build_thingy91x_buffer_flash: ${{ steps.setup.outputs.build_thingy91x_buffer_flash == 'true' }}
       build_thingy91x_buffer_ram: ${{ steps.setup.outputs.build_thingy91x_buffer_ram == 'true' }}
       build_thingy91x_mtrace: ${{ steps.setup.outputs.build_thingy91x_mtrace == 'true' }}
@@ -180,7 +179,6 @@ jobs:
           build_nrf9151dk_base=false
           build_nrf9251dk_base=false
           build_thingy91x_debug=false
-          build_thingy91x_mqtt=false
           build_thingy91x_buffer_flash=false
           build_thingy91x_buffer_ram=false
           build_thingy91x_mtrace=false
@@ -208,11 +206,10 @@ jobs:
           done
 
           # Nightly slow tests for the thingy91x family exercise the variant
-          # firmwares (memfault/mqtt/buffer-*). They are ``@pytest.mark.slow``
+          # firmwares (memfault/buffer-*). They are ``@pytest.mark.slow``
           # so they only run when ``run_nightly_tests`` is true.
           if [[ "${run_nightly_tests:-false}" == "true" && "$build_thingy91x_base" == "true" ]]; then
             build_thingy91x_debug=true
-            build_thingy91x_mqtt=true
             build_thingy91x_buffer_flash=true
             build_thingy91x_buffer_ram=true
             build_thingy91x_fota_target=true
@@ -235,7 +232,6 @@ jobs:
             echo "build_nrf9151dk_base=$build_nrf9151dk_base"
             echo "build_nrf9251dk_base=$build_nrf9251dk_base"
             echo "build_thingy91x_debug=$build_thingy91x_debug"
-            echo "build_thingy91x_mqtt=$build_thingy91x_mqtt"
             echo "build_thingy91x_buffer_flash=$build_thingy91x_buffer_flash"
             echo "build_thingy91x_buffer_ram=$build_thingy91x_buffer_ram"
             echo "build_thingy91x_mtrace=$build_thingy91x_mtrace"
@@ -258,7 +254,6 @@ jobs:
       build_nrf9151dk_base: ${{ needs.setup.outputs.build_nrf9151dk_base == 'true' }}
       build_nrf9251dk_base: ${{ needs.setup.outputs.build_nrf9251dk_base == 'true' }}
       build_thingy91x_debug: ${{ needs.setup.outputs.build_thingy91x_debug == 'true' }}
-      build_thingy91x_mqtt: ${{ needs.setup.outputs.build_thingy91x_mqtt == 'true' }}
       build_thingy91x_buffer_flash: ${{ needs.setup.outputs.build_thingy91x_buffer_flash == 'true' }}
       build_thingy91x_buffer_ram: ${{ needs.setup.outputs.build_thingy91x_buffer_ram == 'true' }}
       build_thingy91x_mtrace: ${{ needs.setup.outputs.build_thingy91x_mtrace == 'true' }}
