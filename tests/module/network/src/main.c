@@ -691,6 +691,29 @@ void test_modem_fault_handler(void)
 #endif
 }
 
+/* Leaves the module in the searching state, so it must run last */
+void test_connect_async_failure_should_send_fatal_error(void)
+{
+	int err;
+	struct network_msg msg = { .type = NETWORK_DISCONNECT };
+
+	err = zbus_chan_pub(&network_chan, &msg, K_SECONDS(1));
+	TEST_ASSERT_EQUAL(0, err);
+
+	k_sleep(K_MSEC(10));
+
+	lte_lc_connect_async_fake.custom_fake = NULL;
+	lte_lc_connect_async_fake.return_val = -EFAULT;
+
+	msg.type = NETWORK_CONNECT;
+
+	err = zbus_chan_pub(&network_chan, &msg, K_SECONDS(1));
+	TEST_ASSERT_EQUAL(0, err);
+
+	err = k_sem_take(&assert_triggered_sem, K_SECONDS(20));
+	TEST_ASSERT_EQUAL(0, err);
+}
+
 /* This is required to be added to each test. That is because unity's
  * main may return nonzero, while zephyr's main currently must
  * return 0 in all cases (other values are reserved).

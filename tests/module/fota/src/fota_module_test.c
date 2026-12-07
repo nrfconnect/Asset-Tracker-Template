@@ -242,6 +242,18 @@ void test_fota_module_should_return_no_available_job(void)
 	TEST_ASSERT(nrf_cloud_fota_poll_process_fake.call_count == 1);
 }
 
+void test_fota_module_should_abort_when_finished_job_was_reported(void)
+{
+	/* Given */
+	nrf_cloud_fota_poll_process_fake.return_val = -ENOENT;
+
+	event_send(FOTA_POLL_REQUEST);
+	event_expect(FOTA_ABORTED);
+
+	/* Expect */
+	TEST_ASSERT(nrf_cloud_fota_poll_process_fake.call_count == 1);
+}
+
 void test_fota_module_should_abort_when_job_check_fails(void)
 {
 	/* Given */
@@ -444,6 +456,19 @@ void test_fota_module_should_handle_reboot_needed_while_waiting_for_poll_request
 	publish_priv_fota_reboot_needed();
 
 	event_expect(FOTA_REQUEST_REBOOT);
+}
+
+/* Leaves the module in the polling state after the fatal error, so it must run last */
+void test_fota_module_should_not_abort_on_invalid_poll_context(void)
+{
+	/* Given */
+	nrf_cloud_fota_poll_process_fake.return_val = -EINVAL;
+
+	event_send(FOTA_POLL_REQUEST);
+
+	/* Expect a fatal error instead of FOTA_ABORTED */
+	no_events_expect(1);
+	TEST_ASSERT(nrf_cloud_fota_poll_process_fake.call_count == 1);
 }
 
 /* This is required to be added to each test. That is because unity's
