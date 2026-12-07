@@ -29,9 +29,6 @@ target_sources_ifdef(CONFIG_APP_NRF9251_HSFLL120_KEEPALIVE app PRIVATE
 
 # Module source folders
 add_subdirectory(src/modules/network)
-add_subdirectory(src/modules/cloud)
-add_subdirectory(src/modules/location)
-add_subdirectory(src/modules/fota)
 add_subdirectory(src/cbor)
 add_subdirectory(memfault)
 
@@ -40,5 +37,8 @@ add_subdirectory_ifdef(CONFIG_APP_BUTTON src/modules/button)
 add_subdirectory_ifdef(CONFIG_APP_POWER src/modules/power)
 add_subdirectory_ifdef(CONFIG_APP_ENVIRONMENTAL src/modules/environmental)
 add_subdirectory_ifdef(CONFIG_APP_LED src/modules/led)
+add_subdirectory_ifdef(CONFIG_APP_LOCATION src/modules/location)
+add_subdirectory_ifdef(CONFIG_APP_CLOUD src/modules/cloud)
+add_subdirectory_ifdef(CONFIG_APP_FOTA src/modules/fota)
 add_subdirectory_ifdef(CONFIG_APP_STORAGE src/modules/storage)
 add_subdirectory_ifdef(CONFIG_APP_UART_POWER_CONTROL src/modules/uart_power_control)

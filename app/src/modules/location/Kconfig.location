@@ -3,10 +3,8 @@
 # SPDX-License-Identifier: LicenseRef-Nordic-5-Clause
 #
 
-menu "Location"
-
-config APP_LOCATION
-	bool
+menuconfig APP_LOCATION
+	bool "Location"
 	default y if LOCATION
 	select LOCATION_DATA_DETAILS
 
@@ -53,5 +51,3 @@ module-str = Location
 source "subsys/logging/Kconfig.template.log_config"
 
 endif # APP_LOCATION
-
-endmenu
