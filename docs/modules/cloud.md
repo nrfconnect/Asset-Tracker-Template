@@ -48,6 +48,31 @@ the next batch attempt. The `STATE_CONNECTED_SENDING_DATA` exit action issues
 
 The module also handles `STORAGE_DATA` messages on the `storage_data_chan` channel to forward individual data items to nRF Cloud.
 
+### Shadow reports
+
+The Cloud module keeps shadow reports until nRF Cloud has acknowledged them. This covers the
+`CLOUD_SHADOW_SET_REPORTED_CONFIG`, `CLOUD_SHADOW_UPDATE_REPORTED_CONFIG`, and
+`CLOUD_SHADOW_UPDATE_REPORTED_DEVICE` messages.
+
+```mermaid
+flowchart TD
+    A[Shadow report received] --> B[Store report]
+    B --> C{STATE_CONNECTED_READY?}
+    C -- No --> D[Wait for STATE_CONNECTED_READY]
+    D --> E
+    C -- Yes --> E[Send stored reports]
+    E --> F{Acknowledged?}
+    F -- Yes --> G[Remove report]
+    F -- No --> H[Keep report and reconnect]
+    H --> D
+```
+
+The module keeps the latest report of each type. A full configuration report
+(`CLOUD_SHADOW_SET_REPORTED_CONFIG`) replaces a stored configuration change report. When the module
+enters the `STATE_CONNECTED_READY` state, it sends the stored reports in this order: device
+information, full configuration, configuration changes. A configuration report with an empty
+payload is removed without being sent.
+
 ## Messages
 
 The Cloud module publishes and receives messages over the zbus channel `cloud_chan`. All module message types are defined in `cloud.h` and used within `cloud.c`.
