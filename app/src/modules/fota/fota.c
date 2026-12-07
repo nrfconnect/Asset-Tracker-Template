@@ -468,12 +468,18 @@ static void state_polling_for_update_entry(void *obj)
 	int err = nrf_cloud_fota_poll_process(&state_object->fota_ctx);
 
 	if (err == -EINVAL) {
-		LOG_DBG("nrf_cloud_fota_poll_process, error: %d", err);
+		LOG_ERR("nrf_cloud_fota_poll_process, error: %d", err);
 		SEND_FATAL_ERROR();
 
 		return;
-	} else if (err) {
+	} else if (err == -EAGAIN || err == -ENOENT) {
 		LOG_DBG("No FOTA job available");
+
+		publish_priv_fota(FOTA_PRIV_ABORTED);
+
+		return;
+	} else if (err) {
+		LOG_WRN("FOTA job check failed, error: %d", err);
 
 		publish_priv_fota(FOTA_PRIV_ABORTED);
 

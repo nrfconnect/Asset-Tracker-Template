@@ -513,13 +513,12 @@ static int handle_data_timestamp(int64_t *timestamp_ms)
 	} else if (IS_ENABLED(CONFIG_APP_CLOUD_HANDLE_WRONG_SAMPLE_TIMESTAMPS_NO_TIMESTAMP)) {
 		*timestamp_ms = NRF_CLOUD_NO_TIMESTAMP;
 		return 0;
-	} else if (IS_ENABLED(CONFIG_APP_CLOUD_HANDLE_WRONG_SAMPLE_TIMESTAMPS_DROP)) {
-		LOG_WRN("Dropping data with invalid timestamp");
-		return 0;
-	} else {
-		/* Default behavior: APP_CLOUD_HANDLE_WRONG_SAMPLE_TIMESTAMPS_DROP */
-		return err;
 	}
+
+	LOG_WRN("Dropping data with invalid timestamp");
+
+	/* -EINVAL makes the storage batch handler consume the item without sending it */
+	return -EINVAL;
 }
 #endif /* CONFIG_APP_POWER || CONFIG_APP_ENVIRONMENTAL */
 

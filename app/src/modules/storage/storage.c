@@ -312,7 +312,7 @@ static void check_and_notify_buffer_threshold(const struct storage_state *state_
 	count = backend->count(type);
 
 	if (count < 0) {
-		LOG_ERR("Failed to get count for %p, error: %d", type->name, count);
+		LOG_ERR("Failed to get count for %s, error: %d", type->name, count);
 		return;
 	}
 
@@ -368,7 +368,7 @@ static void flush_stored_data(void)
 	STRUCT_SECTION_FOREACH(storage_data, type) {
 		count = backend->count(type);
 		if (count < 0) {
-			LOG_ERR("Failed to get count for %p, error: %d", type->name, count);
+			LOG_ERR("Failed to get count for %s, error: %d", type->name, count);
 			continue;
 		}
 
@@ -956,6 +956,7 @@ static enum smf_state_result state_buffer_pipe_active_run(void *o)
 			(const struct priv_storage_msg *)state_object->msg_buf;
 
 		if (priv_msg->type == STORAGE_BATCH_SESSION_TIMEOUT) {
+			int err;
 			struct storage_msg close_msg = {0};
 
 			close_msg.type = STORAGE_BATCH_CLOSE;
@@ -965,7 +966,13 @@ static enum smf_state_result state_buffer_pipe_active_run(void *o)
 				close_msg.session_id);
 
 			/* Notify other modules (like cloud) that the batch is closed */
-			zbus_chan_pub(&storage_chan, &close_msg, PUB_TIMEOUT);
+			err = zbus_chan_pub(&storage_chan, &close_msg, PUB_TIMEOUT);
+			if (err) {
+				LOG_ERR("zbus_chan_pub, error: %d", err);
+				SEND_FATAL_ERROR();
+
+				return SMF_EVENT_HANDLED;
+			}
 
 			/* Force transition to idle state */
 			smf_set_state(SMF_CTX(state_object), &states[STATE_BUFFER_IDLE]);

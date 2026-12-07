@@ -262,6 +262,7 @@ static void send_battery_percentage_sample_response(const struct power_state_obj
 	int err;
 	struct power_msg response = {
 		.type = POWER_BATTERY_PERCENTAGE_SAMPLE_RESPONSE,
+		.timestamp = k_uptime_get(),
 	};
 
 	response.percentage = roundf(state_object->percentage);
@@ -425,8 +426,6 @@ static int sample_and_process(struct power_state_object *state_object)
 		LOG_WRN("Failed to save fuel gauge state: %d", err);
 	}
 
-	timer_sample_start(CONFIG_APP_POWER_SAMPLE_INTERVAL_MS);
-
 	return 0;
 }
 
@@ -585,7 +584,14 @@ static enum smf_state_result state_active_run(void *obj)
 			(const struct priv_power_msg *)state_object->msg_buf;
 
 		if (msg->type == POWER_PRIV_TIMER_EXPIRED) {
-			sample_and_process(state_object);
+			int err = sample_and_process(state_object);
+
+			if (err) {
+				LOG_WRN("Periodic sample failed, error: %d", err);
+			}
+
+			timer_sample_start(CONFIG_APP_POWER_SAMPLE_INTERVAL_MS);
+
 			return SMF_EVENT_HANDLED;
 		}
 
