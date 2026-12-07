@@ -515,6 +515,7 @@ void setUp(void)
 	RESET_FAKE(nrf_cloud_coap_location_send);
 	RESET_FAKE(nrf_cloud_coap_shadow_get);
 	RESET_FAKE(nrf_cloud_coap_patch);
+	RESET_FAKE(nrf_cloud_coap_shadow_configured_info_update);
 	RESET_FAKE(date_time_now);
 	RESET_FAKE(date_time_uptime_to_unix_time_ms);
 	RESET_FAKE(date_time_is_valid);
@@ -1324,6 +1325,118 @@ void test_shadow_set_reported_should_call_patch(void)
 	TEST_ASSERT_TRUE(nrf_cloud_coap_patch_fake.arg5_val); /* confirmable = true */
 
 	/* Verify buffer contents match (not pointer, since message is copied) */
+	TEST_ASSERT_EQUAL_UINT8_ARRAY(test_cbor_payload, nrf_cloud_coap_patch_fake.arg2_val,
+				      sizeof(test_cbor_payload));
+}
+
+void test_shadow_report_while_not_ready_is_sent_when_ready(void)
+{
+	const uint8_t test_cbor_payload[] = {0xa3, 0x01, 0x02, 0x03, 0x04};
+	struct cloud_msg report_msg = {
+		.type = CLOUD_SHADOW_UPDATE_REPORTED_CONFIG,
+		.payload = {
+			.buffer_data_len = sizeof(test_cbor_payload)
+		}
+	};
+
+	memcpy(report_msg.payload.buffer, test_cbor_payload, sizeof(test_cbor_payload));
+
+	/* The network is down at the start of each test, so the report cannot be sent yet */
+	publish_and_assert(&cloud_chan, &report_msg);
+	wait_for_processing();
+
+	TEST_ASSERT_EQUAL(0, nrf_cloud_coap_patch_fake.call_count);
+
+	test_should_transition_from_disconnected_to_connected_ready();
+
+	TEST_ASSERT_EQUAL(1, nrf_cloud_coap_patch_fake.call_count);
+	TEST_ASSERT_EQUAL_UINT8_ARRAY(test_cbor_payload, nrf_cloud_coap_patch_fake.arg2_val,
+				      sizeof(test_cbor_payload));
+}
+
+void test_shadow_report_failed_send_is_retried_after_reconnect(void)
+{
+	int send_results[] = { -ETIMEDOUT, 0 };
+	struct cloud_msg report_msg = {
+		.type = CLOUD_SHADOW_UPDATE_REPORTED_DEVICE
+	};
+
+	SET_RETURN_SEQ(nrf_cloud_coap_shadow_configured_info_update, send_results,
+		       ARRAY_SIZE(send_results));
+
+	test_should_transition_from_disconnected_to_connected_ready();
+
+	publish_and_assert(&cloud_chan, &report_msg);
+
+	/* The failed send makes the module reconnect, and the report is sent again when ready */
+	wait_for_cloud_disconnected(K_SECONDS(WAIT_TIMEOUT));
+	wait_for_cloud_connected(K_SECONDS(WAIT_TIMEOUT));
+	wait_for_processing();
+
+	TEST_ASSERT_EQUAL(2, nrf_cloud_coap_shadow_configured_info_update_fake.call_count);
+}
+
+void test_shadow_full_config_report_replaces_cached_delta_report(void)
+{
+	const uint8_t delta_payload[] = {0xa1, 0x01, 0x02};
+	const uint8_t full_payload[] = {0xa2, 0x03, 0x04, 0x05, 0x06};
+	struct cloud_msg delta_msg = {
+		.type = CLOUD_SHADOW_UPDATE_REPORTED_CONFIG,
+		.payload = {
+			.buffer_data_len = sizeof(delta_payload)
+		}
+	};
+	struct cloud_msg full_msg = {
+		.type = CLOUD_SHADOW_SET_REPORTED_CONFIG,
+		.payload = {
+			.buffer_data_len = sizeof(full_payload)
+		}
+	};
+
+	memcpy(delta_msg.payload.buffer, delta_payload, sizeof(delta_payload));
+	memcpy(full_msg.payload.buffer, full_payload, sizeof(full_payload));
+
+	publish_and_assert(&cloud_chan, &delta_msg);
+	publish_and_assert(&cloud_chan, &full_msg);
+	wait_for_processing();
+
+	TEST_ASSERT_EQUAL(0, nrf_cloud_coap_patch_fake.call_count);
+
+	test_should_transition_from_disconnected_to_connected_ready();
+
+	/* The full config report is a clear followed by a set, the delta report is not sent */
+	TEST_ASSERT_EQUAL(2, nrf_cloud_coap_patch_fake.call_count);
+	TEST_ASSERT_EQUAL_UINT8_ARRAY(full_payload, nrf_cloud_coap_patch_fake.arg2_val,
+				      sizeof(full_payload));
+}
+
+void test_shadow_invalid_report_is_dropped(void)
+{
+	const uint8_t test_cbor_payload[] = {0xa3, 0x01, 0x02, 0x03, 0x04};
+	struct cloud_msg empty_full_msg = {
+		.type = CLOUD_SHADOW_SET_REPORTED_CONFIG,
+		.payload = {
+			.buffer_data_len = 0
+		}
+	};
+	struct cloud_msg delta_msg = {
+		.type = CLOUD_SHADOW_UPDATE_REPORTED_CONFIG,
+		.payload = {
+			.buffer_data_len = sizeof(test_cbor_payload)
+		}
+	};
+
+	memcpy(delta_msg.payload.buffer, test_cbor_payload, sizeof(test_cbor_payload));
+
+	test_should_transition_from_disconnected_to_connected_ready();
+
+	/* The empty report is dropped without a reconnect, and the next report is sent */
+	publish_and_assert(&cloud_chan, &empty_full_msg);
+	publish_and_assert(&cloud_chan, &delta_msg);
+	wait_for_processing();
+
+	TEST_ASSERT_EQUAL(-EBUSY, k_sem_take(&cloud_disconnected, K_NO_WAIT));
+	TEST_ASSERT_EQUAL(1, nrf_cloud_coap_patch_fake.call_count);
 	TEST_ASSERT_EQUAL_UINT8_ARRAY(test_cbor_payload, nrf_cloud_coap_patch_fake.arg2_val,
 				      sizeof(test_cbor_payload));
 }

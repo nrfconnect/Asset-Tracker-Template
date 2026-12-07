@@ -10,6 +10,8 @@
 #include <stdint.h>
 #include <stddef.h>
 
+#include "cloud.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -65,6 +67,30 @@ int cloud_configuration_reported_set(const uint8_t *buffer, size_t buffer_len);
  * @return 0 on success, negative error code on failure
  */
 int cloud_configuration_reported_update(const uint8_t *buffer, size_t buffer_len);
+
+/**
+ * @brief Store a shadow report so that it is sent by cloud_configuration_report_send_cached().
+ *
+ * Handles CLOUD_SHADOW_SET_REPORTED_CONFIG, CLOUD_SHADOW_UPDATE_REPORTED_CONFIG and
+ * CLOUD_SHADOW_UPDATE_REPORTED_DEVICE. Other message types are ignored.
+ * Only the latest report of each type is kept. A CLOUD_SHADOW_SET_REPORTED_CONFIG report holds
+ * the full configuration and replaces a stored CLOUD_SHADOW_UPDATE_REPORTED_CONFIG report.
+ *
+ * @param msg Cloud message with the shadow report request
+ */
+void cloud_configuration_report_cache(const struct cloud_msg *msg);
+
+/**
+ * @brief Send the shadow reports stored with cloud_configuration_report_cache().
+ *
+ * Reports are sent in this order: device info, full configuration, delta configuration.
+ * A report is removed once the cloud has acknowledged it. A configuration report with an
+ * invalid payload is removed without being sent. If a report fails to send, it stays stored
+ * together with the reports after it, and the function returns.
+ *
+ * @return 0 if all stored reports were sent or none were stored, negative error code on failure
+ */
+int cloud_configuration_report_send_cached(void);
 
 #ifdef __cplusplus
 }

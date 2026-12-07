@@ -10,6 +10,7 @@
 #include <zephyr/net/coap.h>
 #include <net/nrf_cloud_coap.h>
 #include <nrf_cloud_coap_transport.h>
+#include <zephyr/app_version.h>
 
 #include "app_common.h"
 #include "cloud.h"
@@ -129,6 +130,76 @@ int cloud_configuration_reported_update(const uint8_t *buffer, size_t buffer_len
 	if (err) {
 		LOG_ERR("nrf_cloud_coap_patch (delta config report), error: %d", err);
 		return err;
+	}
+
+	return 0;
+}
+
+static struct cloud_payload report_set_cached;
+static struct cloud_payload report_update_cached;
+static bool report_set_pending;
+static bool report_update_pending;
+static bool report_device_pending;
+
+void cloud_configuration_report_cache(const struct cloud_msg *msg)
+{
+	switch (msg->type) {
+	case CLOUD_SHADOW_SET_REPORTED_CONFIG:
+		LOG_DBG("Caching shadow report: full config");
+		report_set_cached = msg->payload;
+		report_set_pending = true;
+		report_update_pending = false;
+		break;
+	case CLOUD_SHADOW_UPDATE_REPORTED_CONFIG:
+		LOG_DBG("Caching shadow report: delta config");
+		report_update_cached = msg->payload;
+		report_update_pending = true;
+		break;
+	case CLOUD_SHADOW_UPDATE_REPORTED_DEVICE:
+		LOG_DBG("Caching shadow report: device info");
+		report_device_pending = true;
+		break;
+	default:
+		break;
+	}
+}
+
+int cloud_configuration_report_send_cached(void)
+{
+	int err;
+
+	if (report_device_pending) {
+		err = nrf_cloud_coap_shadow_configured_info_update(APP_VERSION_STRING);
+		if (err) {
+			LOG_ERR("nrf_cloud_coap_shadow_configured_info_update, error: %d", err);
+			return err;
+		}
+
+		report_device_pending = false;
+	}
+
+	if (report_set_pending) {
+		err = cloud_configuration_reported_set(report_set_cached.buffer,
+						       report_set_cached.buffer_data_len);
+		if (err == -EINVAL) {
+			LOG_ERR("Invalid full config report, dropped");
+		} else if (err) {
+			return err;
+		}
+
+		report_set_pending = false;
+	}
+
+	if (report_update_pending) {
+		err = cloud_configuration_reported_update(report_update_cached.buffer,
+							  report_update_cached.buffer_data_len);
+		if (err == -EINVAL) {
+			LOG_ERR("Invalid delta config report, dropped");
+		} else if (err) {
+			return err;
+		}
+
+		report_update_pending = false;
 	}
 
 	return 0;

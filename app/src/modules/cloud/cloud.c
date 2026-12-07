@@ -171,6 +171,7 @@ enum batch_drain_result {
 
 /* Forward declarations of state handlers */
 static void state_running_entry(void *obj);
+static enum smf_state_result state_running_run(void *obj);
 static void state_disconnected_entry(void *obj);
 static enum smf_state_result state_disconnected_run(void *obj);
 static void state_connecting_entry(void *obj);
@@ -197,7 +198,7 @@ static enum smf_state_result state_connected_paused_run(void *obj);
 /* State machine definition */
 static const struct smf_state states[] = {
 	[STATE_RUNNING] =
-		SMF_CREATE_STATE(state_running_entry, NULL, NULL,
+		SMF_CREATE_STATE(state_running_entry, state_running_run, NULL,
 				 NULL, /* No parent state */
 				 &states[STATE_DISCONNECTED]), /* Initial transition */
 
@@ -693,25 +694,13 @@ static void handle_cloud_channel_message(struct cloud_state_object const *state_
 		}
 		break;
 	case CLOUD_SHADOW_SET_REPORTED_CONFIG:
-		err = cloud_configuration_reported_set(msg->payload.buffer,
-							  msg->payload.buffer_data_len);
-		if (err) {
-			LOG_ERR("cloud_configuration_reported_set, error: %d", err);
-			send_request_failed();
-		}
-		break;
 	case CLOUD_SHADOW_UPDATE_REPORTED_CONFIG:
-		err = cloud_configuration_reported_update(msg->payload.buffer,
-							  msg->payload.buffer_data_len);
-		if (err) {
-			LOG_ERR("cloud_configuration_reported_update, error: %d", err);
-			send_request_failed();
-		}
-		break;
 	case CLOUD_SHADOW_UPDATE_REPORTED_DEVICE:
-		err = nrf_cloud_coap_shadow_configured_info_update(APP_VERSION_STRING);
+		cloud_configuration_report_cache(msg);
+
+		err = cloud_configuration_report_send_cached();
 		if (err) {
-			LOG_ERR("nrf_cloud_coap_shadow_configured_info_update, error: %d", err);
+			LOG_ERR("cloud_configuration_report_send_cached, error: %d", err);
 			send_request_failed();
 		}
 		break;
@@ -838,6 +827,24 @@ static void state_running_entry(void *obj)
 
 		return;
 	}
+}
+
+static enum smf_state_result state_running_run(void *obj)
+{
+	struct cloud_state_object const *state_object = obj;
+
+	/* Shadow reports that reach this state arrived while the cloud was not ready. Keep them
+	 * so that they are sent when the connection is ready.
+	 */
+	if (state_object->chan == &cloud_chan) {
+		const struct cloud_msg *msg = (const struct cloud_msg *)state_object->msg_buf;
+
+		cloud_configuration_report_cache(msg);
+
+		return SMF_EVENT_HANDLED;
+	}
+
+	return SMF_EVENT_PROPAGATE;
 }
 
 static void state_disconnected_entry(void *obj)
@@ -1159,6 +1166,12 @@ static void state_connected_ready_entry(void *obj)
 #if defined(CONFIG_NRF_CLOUD_AGNSS) && defined(CONFIG_APP_LOCATION)
 	cloud_location_agnss_process_cached();
 #endif /* CONFIG_NRF_CLOUD_AGNSS && CONFIG_APP_LOCATION */
+
+	err = cloud_configuration_report_send_cached();
+	if (err) {
+		LOG_ERR("cloud_configuration_report_send_cached, error: %d", err);
+		send_request_failed();
+	}
 }
 
 static enum smf_state_result state_connected_ready_run(void *obj)
