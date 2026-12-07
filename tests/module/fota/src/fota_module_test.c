@@ -242,6 +242,18 @@ void test_fota_module_should_return_no_available_job(void)
 	TEST_ASSERT(nrf_cloud_fota_poll_process_fake.call_count == 1);
 }
 
+void test_fota_module_should_abort_when_job_check_fails(void)
+{
+	/* Given */
+	nrf_cloud_fota_poll_process_fake.return_val = -ETIMEDOUT;
+
+	event_send(FOTA_POLL_REQUEST);
+	event_expect(FOTA_ABORTED);
+
+	/* Expect */
+	TEST_ASSERT(nrf_cloud_fota_poll_process_fake.call_count == 1);
+}
+
 void test_fota_module_should_succeed(void)
 {
 	/* Given */

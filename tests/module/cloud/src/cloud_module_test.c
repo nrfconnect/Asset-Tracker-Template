@@ -2076,6 +2076,33 @@ void test_batch_consume_sent_after_successful_send(void)
 	TEST_ASSERT_EQUAL(batch_available.session_id, last_storage_msg.session_id);
 }
 
+/* Verify that a sample with an uptime timestamp that cannot be converted is dropped */
+void test_batch_item_with_invalid_timestamp_should_be_dropped(void)
+{
+	struct storage_msg batch_available = {
+		.type = STORAGE_BATCH_AVAILABLE,
+		.data_len = 1,
+		.session_id = 0x55AA55AA,
+	};
+
+	connect_cloud();
+
+	/* No valid time, so the uptime timestamp cannot be converted to unix time */
+	date_time_is_valid_fake.return_val = false;
+
+	setup_storage_batch_read_fake(FAKE_BATCH_BATTERY, batch_available.session_id);
+
+	publish_and_assert(&storage_chan, &batch_available);
+
+	/* The item is consumed without being sent */
+	wait_for_consume(K_SECONDS(WAIT_TIMEOUT));
+	TEST_ASSERT_EQUAL(STORAGE_TYPE_BATTERY, last_consume_msg.data_type);
+	TEST_ASSERT_EQUAL(0, nrf_cloud_coap_sensor_send_fake.call_count);
+
+	wait_for_storage_batch_close(K_SECONDS(WAIT_TIMEOUT));
+	TEST_ASSERT_EQUAL(batch_available.session_id, last_storage_msg.session_id);
+}
+
 /* Verify that a permanent/non-network error (-EINVAL) on one batch item drops only
  * that item via CONSUME (to skip it), and that the batch loop continues to process
  * remaining items.
