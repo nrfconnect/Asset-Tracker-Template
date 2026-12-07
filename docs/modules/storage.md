@@ -88,7 +88,7 @@ The module allocates RAM from the following places, which you can tune individua
 
 To lower the module's RAM use, apply any of the following measures:
 
-- **Minimize the enabled data types**: Disable the modules whose data you do not forward or store, for example with `CONFIG_APP_LOCATION=n`.
+- **Minimize the enabled data types**: Disable the modules whose data you do not forward or store, for example with `CONFIG_APP_ENVIRONMENTAL=n`.
   This reduces both the slabs and the RAM backend ring buffers, and it shrinks `STORAGE_MAX_DATA_SIZE`.
 - **Reduce the records per type**: Set `CONFIG_APP_STORAGE_MAX_RECORDS_PER_TYPE=1` when you do not need buffering.
   This shrinks both the per-type slabs and the RAM ring buffers to a single record each.

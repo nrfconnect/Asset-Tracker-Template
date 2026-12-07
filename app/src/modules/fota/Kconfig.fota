@@ -4,8 +4,10 @@
 # SPDX-License-Identifier: LicenseRef-Nordic-5-Clause
 #
 
-menuconfig APP_FOTA
-	bool "FOTA"
+menu "FOTA"
+
+config APP_FOTA
+	bool
 	default y if (!BOARD_NATIVE_POSIX && NRF_CLOUD_FOTA_POLL)
 
 if APP_FOTA
@@ -73,3 +75,5 @@ module-str = FOTA
 source "subsys/logging/Kconfig.template.log_config"
 
 endif # APP_FOTA
+
+endmenu
