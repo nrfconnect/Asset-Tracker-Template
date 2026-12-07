@@ -17,8 +17,6 @@
 
 LOG_MODULE_DECLARE(cloud, CONFIG_APP_CLOUD_LOG_LEVEL);
 
-#define AGNSS_MAX_DATA_SIZE 3800
-
 #if defined(CONFIG_LOCATION_METHOD_CELLULAR)
 static int cellular_cell_data_construct(struct lte_lc_cells_info *dest,
 					struct lte_lc_ncell *neighbor_cells,
@@ -213,7 +211,7 @@ static void handle_cloud_location_request(const struct location_cloud_request_da
 static void handle_agnss_request(const struct nrf_modem_gnss_agnss_data_frame *request)
 {
 	int err;
-	static char agnss_buf[AGNSS_MAX_DATA_SIZE];
+	static char agnss_buf[NRF_CLOUD_AGNSS_MAX_DATA_SIZE];
 	struct nrf_modem_gnss_agnss_data_frame agnss_frame = *request;
 	struct nrf_cloud_coap_agnss_request agnss_req = {
 		.type = NRF_CLOUD_COAP_AGNSS_REQ_CUSTOM,
