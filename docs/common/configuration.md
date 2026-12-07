@@ -200,7 +200,7 @@ CONFIG_APP_STORAGE_INITIAL_THRESHOLD=4         # Number of records to trigger cl
 
 The `storage_threshold` runtime parameter controls when the device sends buffered data to the cloud. Setting it to `1` means that the device sends data immediately after each sample. Higher values buffer more samples before sending.
 
-For a minimal storage configuration, which keeps a single record per data type and sends a message for every sample, include the `app/overlay-storage-minimal.conf` overlay.
+For a minimal storage configuration, which keeps a single record per data type and sends a message for every sample, see the minimal RAM example in the [Storage module](../modules/storage.md#minimal-ram-example) documentation.
 
 ### Shell commands
 
