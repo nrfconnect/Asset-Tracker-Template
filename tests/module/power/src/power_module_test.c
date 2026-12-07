@@ -230,6 +230,18 @@ void test_fuel_gauge_state_saved_multiple_times_by_timer(void)
 	TEST_ASSERT_GREATER_OR_EQUAL(5, nrf_fuel_gauge_state_get_fake.call_count);
 }
 
+void test_periodic_sampling_continues_after_failed_sample(void)
+{
+	/* Given - Every fuel gauge update fails */
+	nrf_fuel_gauge_process_fake.return_val = -EIO;
+
+	/* When - Wait for at least 2 timer expirations */
+	k_sleep(K_MSEC(2100));
+
+	/* Then - The timer was restarted after the first failure */
+	TEST_ASSERT_GREATER_OR_EQUAL(2, nrf_fuel_gauge_process_fake.call_count);
+}
+
 void test_modem_sleep_entry_transitions_to_idle(void)
 {
 	/* Given - Module is in STATE_ACTIVE after init; reset idle_set counter */
