@@ -98,7 +98,6 @@ To lower the module's RAM use, apply any of the following measures:
   You can also reduce the relevant zbus queue sizes in the system configuration if the traffic allows it.
 - **Remove the development features**: Disable the `CONFIG_APP_STORAGE_SHELL` and `CONFIG_APP_STORAGE_SHELL_STATS` Kconfig options to trim the RAM and code footprint.
 - **Prefer the LittleFS backend when buffering many records**: Use the LittleFS backend when you need a large `CONFIG_APP_STORAGE_MAX_RECORDS_PER_TYPE` value, because the RAM backend allocates all ring buffers at boot, while the LittleFS backend only uses RAM for the records that are currently stored.
-- **Use the ready-made Kconfig fragment**: Use `overlay-storage-minimal.conf` to apply a minimal storage configuration with reduced RAM usage.
 
 #### Minimal RAM example
 
