@@ -4,8 +4,10 @@
 # SPDX-License-Identifier: LicenseRef-Nordic-5-Clause
 #
 
-menuconfig APP_CLOUD
-	bool "Cloud module"
+menu "Cloud module"
+
+config APP_CLOUD
+	bool
 	default y if NRF_CLOUD_COAP
 
 if APP_CLOUD
@@ -157,3 +159,5 @@ module-str = Cloud
 source "subsys/logging/Kconfig.template.log_config"
 
 endif # APP_CLOUD
+
+endmenu

@@ -5,6 +5,7 @@ This guide explains how to modify the Asset Tracker Template to fit your use cas
 - [Add a new zbus event](#add-a-new-zbus-event)
 - [Add a new environmental sensor](#add-a-new-environmental-sensor)
 - [Add your own module](#add-your-own-module)
+- [Remove a module](#remove-a-module)
 
 ## Add a new zbus event
 
@@ -733,3 +734,14 @@ uart:~$
 Each invocation publishes a `DUMMY_SAMPLE_REQUEST` to `dummy_chan`. The module's state machine handles it, increments its internal counter, and publishes a `DUMMY_SAMPLE_RESPONSE`. The shell's listener prints the counter value, confirming the round trip works end to end.
 
 You can extend this dummy module by adding new message types, state variables, and processing logic to fit your specific use case.
+
+## Remove a module
+
+The cloud, location, and FOTA modules are core parts of the template and are always built.
+To remove one of them from your copy of the template, complete the following steps:
+
+1. Delete the module folder in `app/src/modules/`.
+1. Remove the module's `rsource` line from `app/Kconfig` and its `add_subdirectory` line from `app/CMakeLists.txt`.
+1. In `app/src/main.c`, remove the module's header include, its channel from `CHANNEL_LIST`, and the code that publishes or handles its messages, including the wait for its `*_MODULE_READY` message.
+1. Build the application.
+   Code in other modules that is guarded by the module's `CONFIG_APP_<MODULE>` option drops out automatically, and build errors point to any remaining uses.
