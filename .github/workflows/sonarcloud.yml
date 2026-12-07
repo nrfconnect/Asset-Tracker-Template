@@ -11,7 +11,7 @@ on:
       - '**/*.c'
       - '**/*.h'
       - west.yml
-      - '**/CMakelists.txt'
+      - '**/CMakeLists.txt'
       - '**/Kconfig*'
       - '**/prj.conf'
 

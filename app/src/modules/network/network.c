@@ -398,6 +398,7 @@ static void state_disconnected_searching_entry(void *obj)
 	err = lte_lc_connect_async(lte_lc_evt_handler);
 	if (err) {
 		LOG_ERR("lte_lc_connect_async, error: %d", err);
+		SEND_FATAL_ERROR();
 
 		return;
 	}

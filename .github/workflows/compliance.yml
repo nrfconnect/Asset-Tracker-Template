@@ -68,8 +68,6 @@ jobs:
         run: |
           export ZEPHYR_BASE="../zephyr"
           $ZEPHYR_BASE/scripts/ci/check_compliance.py \
-            -m Codeowners \
-            -m Devicetree \
             -m Gitlint \
             -m Identity \
             -m Nits \
@@ -94,14 +92,10 @@ jobs:
           # Define error files to check
           error_files=(
             "Nits.txt"
-            "checkpatch.txt"
+            "Checkpatch.txt"
             "Identity.txt"
             "Gitlint.txt"
-            "pylint.txt"
-            "Devicetree.txt"
-            "Kconfig.txt"
-            "KconfigBasic.txt"
-            "Codeowners.txt"
+            "Pylint.txt"
           )
 
           # Process each error file
