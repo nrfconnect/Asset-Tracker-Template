@@ -17,7 +17,7 @@
 
 LOG_MODULE_DECLARE(cloud, CONFIG_APP_CLOUD_LOG_LEVEL);
 
-#define AGNSS_MAX_DATA_SIZE 3800
+#define AGNSS_MAX_DATA_SIZE 16384
 
 #if defined(CONFIG_LOCATION_METHOD_CELLULAR)
 static int cellular_cell_data_construct(struct lte_lc_cells_info *dest,
@@ -230,16 +230,29 @@ static void handle_agnss_request(const struct nrf_modem_gnss_agnss_data_frame *r
 
 	LOG_DBG("Handling A-GNSS data request");
 
+	LOG_INF("A-GNSS request: data_flags: 0x%02x, system_count: %d",
+		agnss_frame.data_flags, agnss_frame.system_count);
+
+	for (int i = 0; i < agnss_frame.system_count; i++) {
+		LOG_INF("A-GNSS request: system_id: %d, sv_mask_ephe: 0x%016llx, "
+			"sv_mask_alm: 0x%016llx",
+			agnss_frame.system[i].system_id,
+			agnss_frame.system[i].sv_mask_ephe,
+			agnss_frame.system[i].sv_mask_alm);
+	}
+
 	/* Send A-GNSS request to nRF Cloud */
 	err = nrf_cloud_coap_agnss_data_get(&agnss_req, &result);
 	if (err) {
-		LOG_ERR("nrf_cloud_coap_agnss_data_get, error: %d", err);
+		LOG_ERR("nrf_cloud_coap_agnss_data_get, error: %d, received: %zu of %zu bytes",
+			err, result.agnss_sz, result.buf_sz);
 
 		send_request_failed();
 		return;
 	}
 
-	LOG_DBG("A-GNSS data received, size: %d bytes", result.agnss_sz);
+	LOG_INF("A-GNSS data received, size: %zu bytes (buffer: %zu bytes)",
+		result.agnss_sz, result.buf_sz);
 
 	/* Process the A-GNSS data */
 	err = location_agnss_data_process(result.buf, result.agnss_sz);
