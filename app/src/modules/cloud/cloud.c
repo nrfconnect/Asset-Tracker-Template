@@ -33,7 +33,6 @@
 LOG_MODULE_REGISTER(cloud, CONFIG_APP_CLOUD_LOG_LEVEL);
 
 #define CUSTOM_JSON_APPID_VAL_BATTERY "BATTERY"
-#define AGNSS_MAX_DATA_SIZE 3800
 
 /* Prevent nRF Provisioning Shell from being used to trigger provisioning.
  * The cloud state machine does not support out of order provisioning via nRF Provisioning shell.
