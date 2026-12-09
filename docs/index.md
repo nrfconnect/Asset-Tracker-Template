@@ -4,6 +4,8 @@ The Asset Tracker Template is a modular framework for developing IoT application
 
 The system is organized into modules, each responsible for a specific functionality, such as managing network connectivity, handling cloud communication, or collecting environmental data. Modules communicate through [zbus](https://docs.nordicsemi.com/bundle/ncs-latest/page/zephyr/services/zbus/index.html) channels, ensuring loose coupling and maintainability.
 
+The source code is available in the [Asset Tracker Template repository](https://github.com/nrfconnect/Asset-Tracker-Template) on GitHub.
+
 The Asset Tracker Template supports the following hardware:
 
 - [Thingy:91 X](https://www.nordicsemi.com/Products/Development-hardware/Nordic-Thingy-91-X)
