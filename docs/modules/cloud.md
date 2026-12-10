@@ -117,6 +117,7 @@ You can configure the Cloud module with the following Kconfig options from `Kcon
 - **CONFIG_APP_CLOUD_PAYLOAD_BUFFER_MAX_SIZE**: Defines the maximum size for JSON payloads sent to the cloud.
 - **CONFIG_APP_CLOUD_SHADOW_RESPONSE_BUFFER_MAX_SIZE**: Sets the maximum buffer size for receiving shadow data.
 - **CONFIG_APP_CLOUD_CONFIRMABLE_MESSAGES**: Uses confirmable CoAP messages for reliability.
+- **CONFIG_APP_CLOUD_LOCATION_WIFI_CELL_DIST_MAX_M**: Maximum distance in meters between the Wi-Fi and cellular locations in a location request. If the distance is larger, nRF Cloud returns the cellular location. Set to 0 to use the nRF Cloud default.
 - **CONFIG_APP_CLOUD_BACKOFF_INITIAL_SECONDS**: Starting delay in seconds before reconnect attempts.
 - **CONFIG_APP_CLOUD_BACKOFF_TYPE**: Specifies the backoff strategy, which is none, linear, or exponential.
 - **CONFIG_APP_CLOUD_BACKOFF_TYPE_EXPONENTIAL**: Uses exponential backoff time. The module doubles the backoff time after each failed attempt until it reaches the maximum backoff time.
