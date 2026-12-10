@@ -36,6 +36,17 @@ config APP_CLOUD_CONFIRMABLE_MESSAGES
 	  Confirmable messages are retransmitted COAP_MAX_RETRANSMIT times
 	  until an acknowledgment is received.
 
+config APP_CLOUD_LOCATION_WIFI_CELL_DIST_MAX_M
+	int "Maximum distance between Wi-Fi and cellular locations in meters"
+	default 15000
+	help
+	  Maximum distance between the Wi-Fi and cellular locations that nRF Cloud
+	  resolves from the same location request. If the distance is larger, nRF Cloud
+	  returns the cellular location. This stops a few mobile access points, for
+	  example on an aircraft or a hotspot, from moving the location far away.
+	  Applies only to requests that contain both Wi-Fi and cellular data.
+	  Set to 0 to use the nRF Cloud default.
+
 config APP_CLOUD_BACKOFF_INITIAL_SECONDS
 	int "Reconnection backoff time in seconds"
 	default 60
