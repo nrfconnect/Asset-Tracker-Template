@@ -1,0 +1,30 @@
+/*
+ * Copyright (c) 2026 Nordic Semiconductor ASA
+ *
+ * SPDX-License-Identifier: LicenseRef-Nordic-5-Clause
+ */
+
+/* Application MRAM partitions of nrf9251dk revision 0.5.0. Shared by the app and MCUboot
+ * images, which must agree on the slots.
+ */
+&mram1x {
+	partitions {
+		/* Shrink the slot0 partition to make room for the Memfault coredump partition. */
+		cpuapp_slot0_partition: partition@310000 {
+			compatible = "zephyr,mapped-partition";
+			reg = <0x310000 DT_SIZE_K(588)>;
+		};
+
+		/* Add the Memfault coredump partition. */
+		memfault_coredump_partition: partition@3a3000 {
+			compatible = "zephyr,mapped-partition";
+			reg = <0x3a3000 DT_SIZE_K(64)>;
+		};
+
+		/* Shrink the slot1 partition to match the changes made to slot0. */
+		cpuapp_slot1_partition: partition@400000 {
+			compatible = "zephyr,mapped-partition";
+			reg = <0x400000 DT_SIZE_K(588)>;
+		};
+	};
+};

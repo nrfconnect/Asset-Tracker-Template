@@ -1,0 +1,15 @@
+/*
+ * Copyright (c) 2026 Nordic Semiconductor ASA
+ *
+ * SPDX-License-Identifier: LicenseRef-Nordic-5-Clause
+ */
+
+#include "nrf9251dk_common.overlay"
+#include "nrf9251dk@0.1.0_mram.overlay"
+
+/* Kept running to hold HSFLL120 out of all-idle, see
+ * src/common/nrf9251_hsfll120_keepalive.c.
+ */
+&timer120 {
+	status = "okay";
+};
