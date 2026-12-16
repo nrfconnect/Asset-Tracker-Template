@@ -52,6 +52,11 @@ on:
         type: boolean
         required: false
         default: false
+      build_nrf9251dk_debug:
+        description: Build the nrf9251dk debug (memfault) firmware
+        type: boolean
+        required: false
+        default: false
       build_thingy91x_buffer_flash:
         description: Build the thingy91x firmware with the flash buffer backend
         type: boolean
@@ -87,6 +92,13 @@ on:
       build_nrf9151dk_fota_target:
         description: |
           Build nrf9151dk app firmware with a "fota-test" EXTRAVERSION for nightly-to-nightly
+          application FOTA tests.
+        type: boolean
+        required: false
+        default: false
+      build_nrf9251dk_fota_target:
+        description: |
+          Build nrf9251dk app firmware with a "fota-test" EXTRAVERSION for nightly-to-nightly
           application FOTA tests.
         type: boolean
         required: false
@@ -350,6 +362,37 @@ jobs:
         shell: bash
         run: mv app/VERSION.bak app/VERSION
 
+      - name: Build nrf9251dk fota-target firmware
+        if: ${{ inputs.build_nrf9251dk_fota_target }}
+        working-directory: asset-tracker-template
+        shell: bash
+        run: |
+          cp app/VERSION app/VERSION.bak
+          extraversion="fota-test-nrf9251dk-$(date -u +%Y%m%d)"
+          sed -i "s/^EXTRAVERSION = .*/EXTRAVERSION = $extraversion/" app/VERSION
+          cat app/VERSION
+          major=$(awk '/^VERSION_MAJOR/ {print $3}' app/VERSION)
+          minor=$(awk '/^VERSION_MINOR/ {print $3}' app/VERSION)
+          patchlevel=$(awk '/^PATCHLEVEL/ {print $3}' app/VERSION)
+          echo "$major.$minor.$patchlevel-$extraversion" \
+            > ../artifacts/fota-target-version-nrf9251dk.txt
+
+      - name: Build nrf9251dk fota-target firmware (west)
+        if: ${{ inputs.build_nrf9251dk_fota_target }}
+        uses: ./asset-tracker-template/.github/actions/build-step
+        with:
+          board: nrf9251dk/nrf9251/cpuapp
+          short_board: nrf9251dk
+          soc_family: nrf92
+          version: ${{ env.VERSION }}-fota-target
+          path: asset-tracker-template/app
+
+      - name: Restore app/VERSION after nrf9251dk fota-target build
+        if: ${{ inputs.build_nrf9251dk_fota_target }}
+        working-directory: asset-tracker-template
+        shell: bash
+        run: mv app/VERSION.bak app/VERSION
+
       # Asset Tracker Template debug firmware build
       - name: Build thingy91x debug firmware
         if: ${{ inputs.build_thingy91x_debug || env.build_type == 'release' || env.build_type == 'all' }}
@@ -358,6 +401,17 @@ jobs:
           memfault_release: ${{ env.build_type == 'release' }}
           board: thingy91x/nrf9151/ns
           short_board: thingy91x
+          version: ${{ env.VERSION }}-debug
+          path: asset-tracker-template/app
+          debug: true
+
+      - name: Build nrf9251dk debug firmware
+        if: ${{ inputs.build_nrf9251dk_debug }}
+        uses: ./asset-tracker-template/.github/actions/build-step
+        with:
+          board: nrf9251dk/nrf9251/cpuapp
+          short_board: nrf9251dk
+          soc_family: nrf92
           version: ${{ env.VERSION }}-debug
           path: asset-tracker-template/app
           debug: true

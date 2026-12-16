@@ -178,7 +178,7 @@ jobs:
 
       - name: Upload symbol file to Memfault (nightly CI account)
         # Only in the job of the test that uses the debug (Memfault) firmware
-        if: ${{ matrix.device == 'thingy91x' && inputs.run_nightly_tests && contains(matrix.test, 'test_memfault.py') }}
+        if: ${{ contains(fromJSON('["thingy91x", "prov_nrf9251dk"]'), matrix.device) && inputs.run_nightly_tests && contains(matrix.test, 'test_memfault.py') }}
         working-directory: asset-tracker-template/tests/on_target/artifacts
         run: |
           memfault \
@@ -187,7 +187,7 @@ jobs:
               --project ${{ vars.MEMFAULT_PROJECT_SLUG }} \
               upload-mcu-symbols \
               --check-uploaded \
-              asset-tracker-template-${{ inputs.artifact_fw_version }}-debug-${{ vars.DUT_DEVICE_TYPE }}-nrf91.elf
+              asset-tracker-template-${{ inputs.artifact_fw_version }}-debug-${{ vars.DUT_DEVICE_TYPE }}-${{ startsWith(vars.DUT_DEVICE_TYPE, 'nrf92') && 'nrf92' || 'nrf91' }}.elf
 
       - name: Program modem firmware
         if: contains(fromJSON('["thingy91x", "nrf9151dk", "gnss_nrf9151dk", "prov_thingy91x"]'), matrix.device)

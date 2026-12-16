@@ -24,12 +24,16 @@ from pathlib import Path
 
 import pytest
 
-# Devices that run a dedicated test directory instead of --pytest-path
+# Devices that run dedicated test paths or node IDs instead of --pytest-path
 DEVICE_TEST_PATHS = {
-    "ppk_thingy91x": "tests/test_ppk",
-    "gnss_nrf9151dk": "tests/test_gnss",
-    "prov_thingy91x": "tests/test_provisioning",
-    "prov_nrf9251dk": "tests/test_provisioning",
+    "ppk_thingy91x": ["tests/test_ppk"],
+    "gnss_nrf9151dk": ["tests/test_gnss"],
+    "prov_thingy91x": ["tests/test_provisioning"],
+    "prov_nrf9251dk": [
+        "tests/test_provisioning",
+        "tests/test_functional/test_memfault.py",
+        "tests/test_functional/test_fota.py::test_app_fota_nightly_to_nightly",
+    ],
 }
 
 # Characters not allowed in artifact names
@@ -49,9 +53,11 @@ class _Collector:
             self.tests.append((path, name))
 
 
-def _is_under(path, target):
-    target = Path(target)
-    return path == target or target in path.parents
+def _is_selected(path, name, target):
+    target_path, _, target_name = target.partition("::")
+    target_path = Path(target_path)
+    in_path = path == target_path or target_path in path.parents
+    return in_path and (not target_name or name == target_name)
 
 
 def _collect(paths, marker, extra_args):
@@ -69,13 +75,15 @@ def _collect(paths, marker, extra_args):
 
 
 def build_matrix(devices, nightly, pytest_path, pytest_args):
-    device_paths = {device: DEVICE_TEST_PATHS.get(device, pytest_path) for device in devices}
+    device_paths = {device: DEVICE_TEST_PATHS.get(device, [pytest_path]) for device in devices}
     marker = None if nightly else "not slow"
-    tests = _collect(sorted(set(device_paths.values())), marker, shlex.split(pytest_args))
+    all_paths = {target for targets in device_paths.values() for target in targets}
+    tests = _collect(sorted(all_paths), marker, shlex.split(pytest_args))
 
     include = []
-    for device, target in device_paths.items():
-        device_tests = [(path, name) for path, name in tests if _is_under(path, target)]
+    for device, targets in device_paths.items():
+        device_tests = [(path, name) for path, name in tests
+                        if any(_is_selected(path, name, target) for target in targets)]
         names = [name for _, name in device_tests]
         for path, name in device_tests:
             test_name = name if names.count(name) == 1 else f"{path.stem}::{name}"
