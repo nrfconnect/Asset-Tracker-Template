@@ -56,13 +56,17 @@ runs:
       shell: bash
       run: |
         params=()
+        memfault_trace_overlay=overlay-upload-modem-traces-to-memfault.overlay
+        if [[ "${{ inputs.soc_family }}" == "nrf92" ]]; then
+          memfault_trace_overlay=overlay-upload-modem-traces-to-memfault-nrf9251.overlay
+        fi
         if [[ "${{ inputs.debug }}" == "true" ]]; then
           cat overlay-upload-modem-traces-to-memfault.conf >> overlay-debug-att.conf
           if [[ "${{ inputs.memfault_release }}" == "true" ]]; then
             echo CONFIG_MEMFAULT_NCS_FW_VERSION_STATIC=y >> overlay-debug-att.conf
           fi
           params+=("-DEXTRA_CONF_FILE=overlay-debug-att.conf")
-          params+=("-DEXTRA_DTC_OVERLAY_FILE=overlay-upload-modem-traces-to-memfault.overlay")
+          params+=("-DEXTRA_DTC_OVERLAY_FILE=$memfault_trace_overlay")
           # Thingy:91 X only: its developer security tag is provisioned with the
           # nRF Cloud CoAP CA in production, so DTLS traffic in modem traces can be
           # decrypted. The nRF9151 DK ships that tag empty and is left untouched.
@@ -88,7 +92,7 @@ runs:
             echo CONFIG_MEMFAULT_NCS_FW_VERSION_STATIC=y >> overlay-buffer-flash-att.conf
           fi
           params+=("-DEXTRA_CONF_FILE=overlay-buffer-flash-att.conf")
-          params+=("-DEXTRA_DTC_OVERLAY_FILE=overlay-upload-modem-traces-to-memfault.overlay")
+          params+=("-DEXTRA_DTC_OVERLAY_FILE=$memfault_trace_overlay")
           # Thingy:91 X only: its developer security tag is provisioned with the
           # nRF Cloud CoAP CA in production, so DTLS traffic in modem traces can be
           # decrypted. The nRF9151 DK ships that tag empty and is left untouched.

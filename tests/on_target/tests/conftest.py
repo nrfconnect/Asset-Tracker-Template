@@ -224,9 +224,8 @@ def hex_file():
 
 @pytest.fixture(scope="session")
 def debug_hex_file():
-    # Skip if not thingy91x since debug build is only available for thingy91x
-    if DUT_DEVICE_TYPE != 'thingy91x':
-        pytest.skip("Debug build is only available for thingy91x")
+    if DUT_DEVICE_TYPE not in ('thingy91x', 'nrf9251dk'):
+        pytest.skip("Debug build is only available for thingy91x and nrf9251dk")
 
     # Search for the debug firmware hex file in the artifacts folder
     artifacts_dir = "artifacts/"
