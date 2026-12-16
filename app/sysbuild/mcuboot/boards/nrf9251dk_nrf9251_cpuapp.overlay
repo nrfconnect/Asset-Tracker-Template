@@ -4,11 +4,16 @@
  * SPDX-License-Identifier: LicenseRef-Nordic-5-Clause
  */
 
-#include "../../../boards/nrf9251dk@0.1.0_mram.overlay"
+#include "../../../boards/nrf9251dk_mram.overlay"
 
 / {
+	/*
+	 * Serial recovery on VCOM1 (uart132), leaving VCOM0 (uart133) free for MCUboot's
+	 * console. serial_adapter.c cannot share a UART with the console, so they must differ.
+	 */
 	chosen {
 		zephyr,code-partition = &cpuapp_boot_partition;
+		zephyr,uart-mcumgr = &uart132;
 	};
 
 	/* Held at reset to enter serial recovery; MCUboot errors out without it. */
@@ -17,17 +22,7 @@
 	};
 };
 
-/*
- * Serial recovery on VCOM1, leaving VCOM0 (uart133) free for MCUboot's console.
- * serial_adapter.c cannot share a UART with the console, so they must differ.
- */
 &uart132 {
 	status = "okay";
 	memory-regions = <&cpuapp_dma_region>;
-};
-
-/ {
-	chosen {
-		zephyr,uart-mcumgr = &uart132;
-	};
 };

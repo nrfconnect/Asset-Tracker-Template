@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: LicenseRef-Nordic-5-Clause
  */
 
-/* Application MRAM partitions of nrf9251dk revision 0.5.0. Shared by the app and MCUboot
+/* Application MRAM partitions of nrf9251dk. Shared by the app and MCUboot
  * images, which must agree on the slots.
  */
 &mram1x {
