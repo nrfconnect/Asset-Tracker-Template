@@ -1,8 +1,0 @@
-/*
- * Copyright (c) 2026 Nordic Semiconductor ASA
- *
- * SPDX-License-Identifier: LicenseRef-Nordic-5-Clause
- */
-
-#include "nrf9251dk_common.overlay"
-#include "nrf9251dk@0.5.0_mram.overlay"
