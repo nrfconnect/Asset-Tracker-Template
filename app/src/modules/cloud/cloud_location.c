@@ -140,6 +140,7 @@ static void handle_cloud_location_request(const struct location_cloud_request_da
 	int err;
 	struct nrf_cloud_location_config loc_config = {
 		.do_reply = false,
+		.dist = CONFIG_APP_CLOUD_LOCATION_WIFI_CELL_DIST_MAX_M,
 	};
 	struct nrf_cloud_coap_location_request loc_req = {
 		.config = &loc_config,
