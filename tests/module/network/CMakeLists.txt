@@ -30,9 +30,6 @@ target_link_options(app PRIVATE --whole-archive)
 target_link_libraries(app PUBLIC "-Wl,--wrap=k_work_submit")
 # Options that cannot be passed through Kconfig fragments
 target_compile_definitions(app PRIVATE
-	-DCONFIG_ASSERT=1
-	-DCONFIG_ASSERT_LEVEL=2
-	-DCONFIG_ASSERT_TEST=1
 	-DCONFIG_APP_CLOUD_PAYLOAD_BUFFER_MAX_SIZE=100
 	-DCONFIG_APP_NETWORK_LOG_LEVEL=4
 	-DCONFIG_APP_NETWORK_THREAD_STACK_SIZE=1024
