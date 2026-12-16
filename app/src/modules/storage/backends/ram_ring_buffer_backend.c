@@ -194,11 +194,12 @@ static int ram_store(const struct storage_data *type, const void *data, size_t s
 		LOG_DBG("Full buffer, old data will be overwritten");
 
 		/* Remove the oldest record in the ring buffer */
-		bytes_written = ring_buf_get(ring_buf, NULL, type->data_size);
-		if (bytes_written != (uint32_t)type->data_size) {
+		if (ring_buf_size_get(ring_buf) < (uint32_t)type->data_size) {
 			LOG_ERR("Failed to discard oldest record data");
 			return -EIO;
 		}
+
+		ring_buf_consume(ring_buf, type->data_size);
 
 		LOG_DBG("Removed oldest record of size %zu", type->data_size);
 	}
@@ -230,7 +231,7 @@ static int ram_store(const struct storage_data *type, const void *data, size_t s
  */
 static int ram_peek(const struct storage_data *type, void *data, size_t size)
 {
-	struct ring_buf *ring_buf;
+	const struct ring_buf *ring_buf;
 	int idx;
 	uint32_t bytes_peeked;
 

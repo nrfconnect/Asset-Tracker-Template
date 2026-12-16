@@ -793,13 +793,12 @@ CONFIG_NRF_MODEM_LIB_TRACE_BACKEND_FLASH=y
 CONFIG_NRF_MODEM_TRACE_FLASH_NOSPACE_ERASE_OLDEST=y
 CONFIG_NRF_MODEM_LIB_TRACE_STACK_SIZE=896
 CONFIG_NRF_MODEM_LIB_TRACE_FLASH_SECTORS=255
-CONFIG_NRF_MODEM_LIB_TRACE_BACKEND_FLASH_PARTITION_SIZE=0xFF000
 CONFIG_NRF_MODEM_LIB_SHELL_TRACE=y
 ```
 
 > [!NOTE]
-> The flash partition size configuration allocates 255 sectors of 4 kB each, which is approximately 1 MB, for trace storage.
-> Adjust the `CONFIG_NRF_MODEM_LIB_TRACE_FLASH_SECTORS` and `CONFIG_NRF_MODEM_LIB_TRACE_BACKEND_FLASH_PARTITION_SIZE` Kconfig options according to your available flash memory.
+> The `modem_trace` partition in `app/overlay-upload-modem-traces-to-memfault.overlay` allocates 255 sectors of 4 kB each, which is approximately 1 MB, for trace storage.
+> Adjust the partition size and the `CONFIG_NRF_MODEM_LIB_TRACE_FLASH_SECTORS` Kconfig option according to your available flash memory.
 >
 > Depending on the trace level and the network and IP activity, the trace buffer might get full. Because of a current limitation in Zephyr, the maximum size of the buffer is approximately 1 MB.
 >

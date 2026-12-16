@@ -21,10 +21,3 @@ zephyr_include_directories(${ZEPHYR_BASE}/subsys/testsuite/include)
 zephyr_include_directories(..//../app/src/common)
 
 target_link_options(app PRIVATE --whole-archive)
-
-# Options that cannot be passed through Kconfig fragments
-target_compile_definitions(app PRIVATE
-	-DCONFIG_ASSERT=1
-	-DCONFIG_ASSERT_LEVEL=2
-	-DCONFIG_ASSERT_TEST=1
-)

@@ -15,12 +15,12 @@ DEFINE_FFF_GLOBALS;
 
 static K_SEM_DEFINE(assert_triggered_sem, 0, 1);
 
-extern void assert_post_action(const char *file, unsigned int line);
-
-void assert_post_action(const char *file, unsigned int line)
+void zassert_fail(const char *cond, const char *file, unsigned int line, const char *fmt, ...)
 {
+	ARG_UNUSED(cond);
 	ARG_UNUSED(file);
 	ARG_UNUSED(line);
+	ARG_UNUSED(fmt);
 
 	k_sem_give(&assert_triggered_sem);
 }

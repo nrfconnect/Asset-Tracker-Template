@@ -16,3 +16,5 @@ merged.hex:
   - merged_thingy91x_nrf9151_ns.hex
   # nrf9251dk@0.1.0/nrf9251/cpuapp (MCUboot + generated UICR + signed app)
   - merged_nrf9251dk_0_1_0_nrf9251_cpuapp.hex
+  # nrf9251dk@0.5.0/nrf9251/cpuapp (MCUboot + generated UICR + signed app)
+  - merged_nrf9251dk_0_5_0_nrf9251_cpuapp.hex
