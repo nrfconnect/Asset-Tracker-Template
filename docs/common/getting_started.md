@@ -32,7 +32,13 @@ For pre-built binaries that do not need a build environment, see the latest tag 
 
     ![Asset Tracker Template add-on](../images/addon_att.png)
 
-1. After the project is created, it is listed under **Applications** in the extension panel. To open the build configuration dialog, select **Add build configuration** under the **app** entry, or use the **Add build configuration** button under **Build**.
+1. After the project is created, it is listed under **Applications** in the extension panel. Before building, install cbor2 version 5.9.0 in the toolchain. The nRF Connect SDK v3.5.0-preview6 toolchain ships cbor2 version 6, which the zcbor code generator cannot use, so the build fails without this step. Open the context menu for the **app** entry, select **Start new terminal**, and run the following command:
+
+    ```shell
+    pip install "cbor2==5.9.0"
+    ```
+
+1. To open the build configuration dialog, select **Add build configuration** under the **app** entry, or use the **Add build configuration** button under **Build**.
 
 1. In the **Add build configuration (app)** dialog, set the **Board target**. With the **Compatible** filter selected, which is the default, only the supported build targets are listed:
 
@@ -90,10 +96,16 @@ The following sections describe how to install the prerequisites, initialize the
     nrfutil install sdk-manager
     ```
 
-1. Install the nRF Connect SDK toolchain (v3.4.0 or later):
+1. Install the nRF Connect SDK toolchain (v3.5.0-preview6):
 
     ```bash
-    nrfutil sdk-manager install v3.4.0
+    nrfutil sdk-manager install v3.5.0-preview6
+    ```
+
+1. Install cbor2 version 5.9.0 in the toolchain. The toolchain ships cbor2 version 6, which the zcbor code generator cannot use, so the build fails without this step:
+
+    ```bash
+    nrfutil sdk-manager toolchain launch --ncs-version v3.5.0-preview6 -- pip install "cbor2==5.9.0"
     ```
 
 ### Initialize the workspace
@@ -101,13 +113,13 @@ The following sections describe how to install the prerequisites, initialize the
 Before initializing, start the toolchain environment:
 
 ```shell
-nrfutil sdk-manager toolchain launch --ncs-version v3.4.0 --shell
+nrfutil sdk-manager toolchain launch --ncs-version v3.5.0-preview6 --shell
 ```
 
 You can also run a single command within a specific nRF Connect SDK toolchain. For example:
 
 ```shell
-nrfutil sdk-manager toolchain launch --ncs-version v3.4.0 -- <your command>
+nrfutil sdk-manager toolchain launch --ncs-version v3.5.0-preview6 -- <your command>
 ```
 
 This form is useful for running a single `west` command with a specific toolchain, for example. You can create an alias or a shell function for this command to avoid typing it in full every time.
