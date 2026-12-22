@@ -1,6 +1,6 @@
 # Storage module
 
-The Storage module forwards or stores data from enabled modules.
+The Storage module stores data from enabled modules.
 
 The module is implemented as a small state machine with a parent `RUNNING` state, using Zephyr's [State Machine Framework](https://docs.nordicsemi.com/bundle/ncs-latest/page/zephyr/services/smf/index.html) (SMF).
 It discovers data types automatically through iterable sections.
@@ -18,8 +18,8 @@ The Storage module implements a state machine with the following states and tran
 
 The module implements the following states:
 
-- **RUNNING** (parent): Initializes the backend and handles the `STORAGE_CLEAR`, `STORAGE_FLUSH`, `STORAGE_STATS`, and `STORAGE_SET_THRESHOLD` admin commands.
-- **STATE_BUFFER_IDLE**: Stores incoming data and waits for commands. Transitions to `STATE_BUFFER_PIPE_ACTIVE` on `STORAGE_BATCH_REQUEST`.
+- **RUNNING** (parent): Initializes the backend, stores incoming data, and handles the `STORAGE_CLEAR`, `STORAGE_FLUSH`, `STORAGE_STATS`, and `STORAGE_SET_THRESHOLD` admin commands.
+- **STATE_BUFFER_IDLE**: Waits for a batch request. Transitions to `STATE_BUFFER_PIPE_ACTIVE` on `STORAGE_BATCH_REQUEST`.
 - **STATE_BUFFER_PIPE_ACTIVE**: Actively serves batch data through the batch interface. Transitions back to `STATE_BUFFER_IDLE` when the batch session ends.
 
 ### Backend
@@ -89,10 +89,10 @@ The module allocates RAM from the following places, which you can tune individua
 To lower the module's RAM use, apply any of the following measures:
 
 - **Minimize the enabled data types**: Disable the modules whose data you do not forward or store, for example with `CONFIG_APP_ENVIRONMENTAL=n`.
-  This reduces both the slabs and the RAM backend ring buffers, and it shrinks `STORAGE_MAX_DATA_SIZE`.
+  This reduces the RAM backend ring buffers, and it shrinks `STORAGE_MAX_DATA_SIZE`.
 - **Reduce the records per type**: Set `CONFIG_APP_STORAGE_MAX_RECORDS_PER_TYPE=1` when you do not need buffering.
-  This shrinks both the per-type slabs and the RAM ring buffers to a single record each.
-- **Shrink the batch pipe buffer**: Set the `CONFIG_APP_STORAGE_BATCH_BUFFER_SIZE` Kconfig option to a lower value, for example from 1024 down to 256 bytes.
+  This shrinks the RAM ring buffers to a single record each.
+- **Shrink the batch pipe buffer**: Set the `CONFIG_APP_STORAGE_BATCH_BUFFER_SIZE` Kconfig option to a lower value, down from the default of 512 bytes. The buffer must still hold the largest data item plus its header, which the build checks.
   If you use batch mode, make sure the buffer can still hold at least one item of `sizeof(header) + max_item_size`.
 - **Reduce the thread stack and the queues**: Set the `CONFIG_APP_STORAGE_THREAD_STACK_SIZE` Kconfig option to a lower value, for example from 2048 down to 1024, if your application leaves headroom.
   You can also reduce the relevant zbus queue sizes in the system configuration if the traffic allows it.
@@ -170,7 +170,7 @@ If the partition does not meet the requirement, either grow it in `att_flash_par
 The block size comes from the mounted filesystem through `fs_statvfs()`. On the template's targets, the filesystem uses external SPI-NOR with `CONFIG_SPI_NOR_FLASH_LAYOUT_PAGE_SIZE=4096`, which is `0x1000`.
 The following table illustrates the minimal sizing for a small configuration of three data types with eight records per type.
 The shipped default is 1 MiB with up to 256 records per type, which needs far more blocks.
-To size that configuration, use the preceding formula, or read the `LittleFS partition size verified` log line that the LittleFS backend writes when it checks the sizing at initialization.
+To size that configuration, use the preceding formula, or enable `CONFIG_APP_STORAGE_LOG_LEVEL_DBG` and read the `LittleFS partition size verified` debug log line that the LittleFS backend writes when it checks the sizing at initialization.
 
 | Target | Block size | Example blocks needed | Example minimal partition |
 | - | - | - | - |
@@ -258,15 +258,14 @@ All message types are defined in the `storage.h` file.
 
 ### Input messages
 
-The parent `RUNNING` state handles the following data operation messages:
+The module handles the following data operation messages:
 
 - **STORAGE_SET_THRESHOLD**: Set the threshold for triggering `STORAGE_THRESHOLD_REACHED`.
   If the threshold is `1`, every sample triggers a message. Higher values enable buffering until the module reaches the threshold.
 - **STORAGE_FLUSH**: Flushes stored data one item at a time as individual `STORAGE_DATA` messages.
-  The module sends the data in FIFO order per type. This message is available in both operational modes.
+  The module sends the data in FIFO order per type.
 - **STORAGE_BATCH_REQUEST**: Requests access to stored data through the batch interface.
   The module responds with `STORAGE_BATCH_AVAILABLE`, `STORAGE_BATCH_EMPTY`, `STORAGE_BATCH_BUSY`, or `STORAGE_BATCH_ERROR`.
-  This message is available in both operational modes.
 - **STORAGE_BATCH_CONSUME**: Confirms that the consumer has processed the head item of an active batch session,
   for example by sending it to the cloud successfully. The `session_id` must match the
   active session, and `data_type` must identify the type of the item just read with
@@ -274,14 +273,12 @@ The parent `RUNNING` state handles the following data operation messages:
   available in the pipe. An unknown or mismatched `data_type` aborts the session.
 - **STORAGE_BATCH_CLOSE**: Ends a batch session. You must send this message for every session, including
   sessions that received `STORAGE_BATCH_EMPTY` or `STORAGE_BATCH_ERROR`.
-- **STORAGE_CLEAR**: Clears all stored data from the backend.
-  This message is available in both operational modes.
+- **STORAGE_CLEAR**: Clears all stored data from the backend. The module ignores this message while a batch session is active.
 
 The parent `RUNNING` state also handles the following diagnostics message:
 
 - **STORAGE_STATS**: Requests storage statistics, which needs `CONFIG_APP_STORAGE_SHELL_STATS`.
   The module logs the statistics to the console.
-  This message is available in both operational modes.
 
 ### Output messages
 
@@ -292,7 +289,7 @@ The module publishes the following data event message:
 
 The module publishes the following data message:
 
-- **STORAGE_DATA**: Contains the stored data that the module flushes or forwards.
+- **STORAGE_DATA**: Contains the stored data that the module flushes.
   Includes the data type and the data payload itself.
 
 The module publishes the following batch status messages:
@@ -369,7 +366,7 @@ The following options control the module's thread:
 
 The following options enable the development features:
 
-- **CONFIG_APP_STORAGE_SHELL** (default: `y`): Enables the shell commands for storage interaction.
+- **CONFIG_APP_STORAGE_SHELL** (default: `y` if `CONFIG_SHELL` is enabled): Enables the shell commands for storage interaction.
 - **CONFIG_APP_STORAGE_SHELL_STATS**: Enables the statistics commands, which increases the code size.
 
 ### Message handling
@@ -415,13 +412,13 @@ Subscribers that are interested in data observe this channel.
 
 The channel carries the following output message type:
 
-- `STORAGE_DATA`: Contains stored or forwarded data.
+- `STORAGE_DATA`: Contains flushed data.
 
 ### Data type registration
 
 The module registers data types automatically with the `DATA_SOURCE_LIST` macro in `storage_data_types.h`. The template supports the following data types:
 
-- **Battery** (`CONFIG_APP_POWER`): Stores a `double` from `POWER_BATTERY_PERCENTAGE_SAMPLE_RESPONSE`.
+- **Battery** (`CONFIG_APP_POWER`): Stores a `struct power_msg` from `POWER_BATTERY_PERCENTAGE_SAMPLE_RESPONSE`.
 - **Location** (`CONFIG_APP_LOCATION`): Stores a `struct location_msg` from `LOCATION_GNSS_DATA` or `LOCATION_CLOUD_REQUEST`.
 - **Environmental** (`CONFIG_APP_ENVIRONMENTAL`): Stores a `struct environmental_msg` from `ENVIRONMENTAL_SENSOR_SAMPLE_RESPONSE`.
 
@@ -439,7 +436,7 @@ Storage backends implement the interface defined in the `app/src/modules/storage
 ```c
 struct storage_backend {
     int (*init)(void);
-    int (*store)(const struct storage_data *type, void *data, size_t size);
+    int (*store)(const struct storage_data *type, const void *data, size_t size);
     int (*peek)(const struct storage_data *type, void *data, size_t size);
     int (*retrieve)(const struct storage_data *type, void *data, size_t size);
     int (*count)(const struct storage_data *type);
@@ -487,7 +484,7 @@ struct storage_data_item item;
 while (storage_batch_read(&item, K_SECONDS(1)) == 0) {
     switch (item.type) {
     case STORAGE_TYPE_BATTERY:
-        double battery = item.data.BATTERY;
+        double battery = item.data.BATTERY.percentage;
         break;
     // ... handle other types
     }
@@ -502,12 +499,12 @@ The module responds with `STORAGE_BATCH_AVAILABLE` on success, or with `STORAGE_
 
 ### Processing `STORAGE_DATA`
 
-Subscribe to `storage_data_chan` to receive the forwarded or flushed data, as in the following example:
+Subscribe to `storage_data_chan` to receive the flushed data, as in the following example:
 
 ```c
 switch (msg->data_type) {
 case STORAGE_TYPE_BATTERY:
-    double *battery = (double *)msg->buffer;
+    struct power_msg *battery = (struct power_msg *)msg->buffer;
 
     break;
 case STORAGE_TYPE_LOCATION:
@@ -540,6 +537,8 @@ When `CONFIG_APP_STORAGE_SHELL` is enabled, the following shell commands are ava
 
 ```bash
 att_storage flush              # Flush stored data
+att_storage batch_request      # Request a batch session
+att_storage batch_close        # Close the batch session
 att_storage clear              # Clear all data
 att_storage stats              # Show statistics (requires CONFIG_APP_STORAGE_SHELL_STATS)
 ```
@@ -562,6 +561,5 @@ The Storage module depends on the following components:
 - **zbus messaging system**: Inter-module communication.
 - **State Machine Framework (SMF)**: State management.
 - **Task watchdog**: System reliability monitoring.
-- **Memory slab allocator**: FIFO memory management.
 - **Selected storage backend**: RAM or flash storage.
 - **Iterable sections**: Automatic data type discovery.

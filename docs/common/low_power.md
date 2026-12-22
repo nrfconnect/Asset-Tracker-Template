@@ -49,10 +49,10 @@ eDRX is enabled by default. Configure the eDRX interval in `prj.conf`:
 
 ```config
 CONFIG_LTE_EDRX_REQ_VALUE_LTE_M="0000"  # eDRX interval 5.12 s for LTE-M
-CONFIG_LTE_EDRX_REQ_VALUE_NBIOT="0000"  # eDRX interval 5.12 s for NB-IoT
+CONFIG_LTE_EDRX_REQ_VALUE_NBIOT="0000"  # eDRX interval 20.48 s for NB-IoT
 ```
 
-The modem uses eDRX to sleep periodically during the PSM active timer. With the default settings, the device monitors for downlink data every 5.12 seconds for the duration of the active timer, which is six seconds by default, in case the cloud sends data to the device.
+The modem uses eDRX to sleep periodically during the PSM active timer. With the default settings, the device monitors for downlink data every 5.12 seconds on LTE-M, or every 20.48 seconds on NB-IoT, for the duration of the active timer, which is six seconds by default, in case the cloud sends data to the device.
 
 ### Sampling and send behavior
 
@@ -84,7 +84,7 @@ UART interfaces consume power even when idle. The application provides options t
 
 #### Automatic UART disable on Thingy:91 X
 
-The Thingy:91 X can disable the UART automatically when the USB cable is disconnected. Enable the feature in `prj.conf`:
+The Thingy:91 X disables the UART automatically when the USB cable is disconnected. The feature is enabled by default in the `app/boards/thingy91x_nrf9151_ns.conf` file:
 
 ```config
 CONFIG_APP_UART_POWER_CONTROL=y
@@ -97,8 +97,8 @@ When the feature is enabled, the device monitors VBUS and suspends the UART inte
 You can suspend the UART devices manually at runtime using the following shell commands:
 
 ```bash
-uart:~$ pm suspend uart@9000  # Suspend UART0
-uart:~$ pm suspend uart@8000  # Suspend UART1
+uart:~$ pm suspend uart@8000  # Suspend UART0
+uart:~$ pm suspend uart@9000  # Suspend UART1
 ```
 
 > [!NOTE]

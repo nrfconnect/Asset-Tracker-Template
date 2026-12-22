@@ -103,7 +103,7 @@
  * 3. The result is the size of the largest data type that needs to be stored
  *
  * For example, if the enabled data types are:
- * - BATTERY: sizeof(double) = 8 bytes
+ * - BATTERY: sizeof(struct power_msg)
  * - ENVIRONMENTAL: sizeof(struct environmental_msg) = ~24 bytes
  * - LOCATION: sizeof(struct location_msg) = ~300+ bytes (with CONFIG_LOCATION_DATA_DETAILS)
  *
@@ -156,7 +156,7 @@ enum storage_data_type {
  * Each member is a value (not a pointer) of the corresponding data type, allowing
  * storage of the actual data for each type. For example, if BATTERY is defined in
  * DATA_SOURCE_LIST, this union will contain:
- *     double BATTERY;
+ *     struct power_msg BATTERY;
  * The union is used to allocate enough space for any supported data type.
  */
 union storage_data_type_buf {

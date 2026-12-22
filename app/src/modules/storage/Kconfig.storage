@@ -36,7 +36,7 @@ config APP_STORAGE_BACKEND_LITTLEFS
 
 	  Partition size and mount point are defined in devicetree
 	  (littlefs_storage and the lfs1 fstab entry in
-	  app/dts/att_flash_partitions.dtsi). See docs/modules/storage.md
+	  app/boards/att_flash_partitions.dtsi). See docs/modules/storage.md
 	  for sizing guidance.
 
 endchoice # APP_STORAGE_BACKEND

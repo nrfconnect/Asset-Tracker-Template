@@ -59,7 +59,6 @@ To add a new zbus event, complete the following procedure:
     ```c
     if (pins & BIT(NPM13XX_EVENT_VBUS_DETECTED)) {
         LOG_DBG("VBUS detected");
-        vbus_present = true;
 
         struct vbus_msg msg = { .type = VBUS_CONNECTED };
         int pub_err = zbus_chan_pub(&vbus_chan, &msg, PUB_TIMEOUT);
@@ -74,7 +73,6 @@ To add a new zbus event, complete the following procedure:
 
     if (pins & BIT(NPM13XX_EVENT_VBUS_REMOVED)) {
         LOG_DBG("VBUS removed");
-        vbus_present = false;
 
         struct vbus_msg msg = { .type = VBUS_DISCONNECTED };
         int pub_err = zbus_chan_pub(&vbus_chan, &msg, PUB_TIMEOUT);
@@ -88,10 +86,12 @@ To add a new zbus event, complete the following procedure:
     }
     ```
 
-3. Make sure the channel is observed by the subscriber module. In `app/src/main.c`, add `vbus_chan` to the `CHANNEL_LIST` so it is gated by `CONFIG_APP_UART_POWER_CONTROL`:
+3. Make sure the channel is observed by the subscriber module. In `app/src/main.c`, add `vbus_chan` to the `CHANNEL_LIST`. The UART Power Control module is only enabled on the Thingy:91 X, so guard the include and the list entry with `CONFIG_APP_UART_POWER_CONTROL`:
 
     ```c
+    #if defined(CONFIG_APP_UART_POWER_CONTROL)
     #include "uart_power_control.h"
+    #endif /* CONFIG_APP_UART_POWER_CONTROL */
 
     #define CHANNEL_LIST(X)                                         \
         X(cloud_chan,       struct cloud_msg)                       \
@@ -108,9 +108,10 @@ To add a new zbus event, complete the following procedure:
 
     If you are subscribing from a different module, add the channel to that module's `CHANNEL_LIST` instead.
 
-4. Implement a handler for the new events in the subscriber module. For example, add the following block to the `running_run()` state handler in `app/src/main.c`:
+4. Implement a handler for the new events in the subscriber module. For example, add the following block to the `running_run()` state handler in `app/src/main.c`. The handler also uses the LED module, so guard it with both options:
 
     ```c
+    #if defined(CONFIG_APP_UART_POWER_CONTROL) && defined(CONFIG_APP_LED)
     if (state_object->chan == &vbus_chan) {
         const struct vbus_msg *msg =
             (const struct vbus_msg *)state_object->msg_buf;
@@ -159,6 +160,7 @@ To add a new zbus event, complete the following procedure:
             return SMF_EVENT_HANDLED;
         }
     }
+    #endif /* CONFIG_APP_UART_POWER_CONTROL && CONFIG_APP_LED */
     ```
 
 5. Test the implementation by connecting and disconnecting VBUS to verify the LED patterns change as expected.
@@ -205,7 +207,8 @@ Before adding a new sensor, make sure the sensor's driver is available in Zephyr
 1. In the module's thread function `env_module_thread()` in the same file, find the initialization of the `environmental_state` structure and add the reference to the device using the devicetree label:
 
     ```c
-    struct environmental_state_object environmental_state = {
+    __attribute__((section(".data")))
+    static struct environmental_state_object environmental_state = {
         .bme680 = DEVICE_DT_GET(DT_NODELABEL(bme680)),
         .bmm350 = DEVICE_DT_GET(DT_NODELABEL(magnetometer)), /* Add this line */
     };
@@ -617,11 +620,11 @@ For an interactive way to drive the module during development, add a shell comma
 
 ### Add shell support
 
-A shell command provides an easy way to publish requests and inspect responses without rebuilding or reflashing. The template uses this pattern in several modules, for example in `power_shell.c`, `network_shell.c`, and `cloud_shell.c`, and you can reuse it for your own modules.
+A shell command provides an easy way to publish requests and inspect responses without rebuilding or reflashing. The template uses this pattern in several modules, for example in `network_shell.c`, `cloud_shell.c`, and `fota_shell.c`, and you can reuse it for your own modules.
 
 The recipe has the following three parts:
 
-- A `<module>_shell.c` file that registers a `SHELL_CMD_REGISTER` root command and a zbus listener that prints responses.
+- A `<module>_shell.c` file that registers a `SHELL_CMD_REGISTER` root command. The existing shell files only publish requests. This example also adds a zbus listener that prints the responses.
 - A `CONFIG_APP_<MODULE>_SHELL` Kconfig option, with the default `y if SHELL`, that gates the shell file so the build only compiles it when the shell subsystem is enabled.
 - A `target_sources_ifdef()` line in the module's `CMakeLists.txt`, so the build only compiles the shell file when the option is set.
 

@@ -17,11 +17,12 @@ The Asset Tracker Template uses the <a href="https://docs.nordicsemi.com/bundle/
 <li><strong>Secure Connection</strong>: The library establishes a secure DTLS connection to the nRF Cloud CoAP Provisioning Service. The device verifies the server's identity using the root CA certificate.</li>
 <li><strong>Device Authentication</strong>: The device authenticates itself using a JSON Web Token (JWT) signed with the modem's factory-provisioned Device Identity private key. This key is securely stored in the modem hardware and cannot be extracted.</li>
 <li><strong>Command Retrieval</strong>: After successful authentication, the device requests provisioning commands from the server. These commands typically include cloud access credentials and configuration settings.</li>
-<li><strong>Modem Configuration</strong>: To write the received credentials and settings, the library performs the following:<br>
-
-   - Suspends the DTLS session (to maintain the connection state).<br>
-   - Temporarily sets the modem offline.<br>
-   - Writes the credentials to the modem's secure storage.<br>
+<li><strong>Modem Configuration</strong>: To write the received credentials and settings, the library performs the following:
+<ul>
+<li>Suspends the DTLS session (to maintain the connection state).</li>
+<li>Temporarily sets the modem offline.</li>
+<li>Writes the credentials to the modem's secure storage.</li>
+</ul>
 </li>
 <li><strong>Result Reporting</strong>: After executing the commands, the library resumes or re-establishes the DTLS connection (if needed), authenticates again with JWT, and reports the results back to the server. Successfully executed commands are removed from the server-side queue.</li>
 <li><strong>Validation</strong>: The device uses the newly provisioned credentials to connect to nRF Cloud CoAP services.</li>
@@ -44,7 +45,7 @@ Connecting a device needs actions on both the device and the nRF Cloud portal. F
 
 The attestation token uniquely identifies your device and proves its authenticity to nRF Cloud. You can get it in two ways:
 
-- **Automatically on first boot**: When an unprovisioned device boots the Asset Tracker Template firmware for the first time, it prints the attestation token to the serial log. Power the device on, connect a serial terminal at 115200 baud as soon as the USB serial port enumerates, and look for the line labeled `Attestation token:` in the log output. If you missed it, reset the device while the serial terminal is still attached.
+- **Automatically on first boot**: When an unprovisioned device boots the Asset Tracker Template firmware for the first time, it prints the attestation token to the serial log. Power the device on, connect a serial terminal at 115200 baud as soon as the USB serial port enumerates, and look for the `----- BEGIN ATTESTATION TOKEN -----` and `----- END ATTESTATION TOKEN -----` lines in the log output. Copy the entire value between them. If you missed it, reset the device while the serial terminal is still attached.
 - **Manually with a shell command**: If you missed the token on first boot or need to retrieve it again, run the following AT command in the device shell through the serial terminal:
 
     ```bash
@@ -63,14 +64,11 @@ Onboarding claims the device and registers it with your nRF Cloud project in a s
 1. Paste the attestation token from Step 1 into the **Attestation token** field.
 1. Preview and confirm the token to add the device to your fleet.
 
-For the full walkthrough, see [Device onboarding](https://docs.nrfcloud.com/docs/nrfcloud/device-onboarding) in the nRF Cloud documentation. If you previously claimed devices through the legacy Security Services flow, [Secure device onboarding](https://docs.nrfcloud.com/docs/nrfcloud/secure-device-onboarding) explains what changed.
+For the full walkthrough, see [Device onboarding](https://docs.nrfcloud.com/docs/nrfcloud/device-onboarding) in the nRF Cloud documentation.
 
 ### Step 3: Trigger provisioning on the device
 
-After onboarding, the device must contact the provisioning service to fetch its credentials. To trigger the contact immediately, use one of the following methods:
-
-- **Thingy:91 X**: Press and hold **Button 1**, which is the button on the top of the device, for about three seconds.
-- **nRF9151 DK**: Press and hold **Button 1** for about three seconds.
+After onboarding, the device fetches its credentials on its next provisioning attempt. After a failed attempt, the device retries automatically after a backoff delay that grows with each failed attempt. To retry immediately, reset the device, for example with the reset button or the `kernel reboot` shell command.
 
 The device polls the provisioning service, receives its credentials, and connects to nRF Cloud over CoAP. Provisioning can take up to a minute. Once it completes, the device appears under **Fleet** > **Devices** in the nRF Cloud portal. Each device page shows its provisioning status and the time it last checked in, so you can confirm that the credential exchange completed.
 
@@ -102,21 +100,20 @@ curl "https://api.nrfcloud.com/v1/organizations/${NRFCLOUD_ORG}/projects/${NRFCL
   -H "Accept: application/json"
 ```
 
-The response lists the newest messages first. Filter by `appId`, or limit the time range with `start` and `end`. When more messages are available, pass the returned `pageNextToken` in the next request to fetch the next page.
+<p>The response lists the newest messages first. Filter by <code>appId</code>, or limit the time range with <code>start</code> and <code>end</code>. When more messages are available, pass the returned <code>pageNextToken</code> in the next request to fetch the next page.</p>
 
 </details>
 
 <p>
 <ul>
-<li><strong>Perform firmware updates:</strong> Deploy over-the-air firmware updates to your device. See <a href="https://docs.nordicsemi.com/bundle/asset-tracker-template-latest/page/common/fota.html">Firmware updates (FOTA)</a> for detailed instructions on preparing and deploying firmware updates through nRF Cloud.
+<li><strong>Perform firmware updates:</strong> Deploy over-the-air firmware updates to your device. See <a href="https://docs.nordicsemi.com/bundle/asset-tracker-template-latest/page/common/fota.html">Firmware updates (FOTA)</a> for detailed instructions on preparing and deploying firmware updates through Memfault.</li>
 </ul>
-</li>
 </p>
 </details>
 
 ### API alternative
 
-To onboard devices programmatically, use the nRF Cloud bulk onboarding endpoint. It accepts a CSV file with as few as one data row, which holds a `deviceId` and an `attestationToken` column, and it is authenticated with an organization auth token. For the CSV format, the endpoint, and the required credentials, see [Onboarding devices in bulk](https://docs.nrfcloud.com/docs/nrfcloud/secure-device-onboarding#onboarding-devices-in-bulk).
+To onboard devices programmatically, use the nRF Cloud bulk onboarding endpoint. It accepts a CSV file with as few as one data row, which holds a `deviceId` and an `attestationToken` column, and it is authenticated with an organization auth token. For the CSV format and the endpoint, see [Create nRF9x Devices in Bulk](https://docs.nrfcloud.com/api/create-bulk-devices) in the nRF Cloud API documentation.
 
 ## Reprovisioning
 
@@ -125,7 +122,7 @@ Reprovisioning replaces the credentials that are currently stored on the device.
 To reprovision a device manually, complete the following steps:
 
 1. In the nRF Cloud portal, open the device page and select **Reset** under **Provisioning Status**. The device generates new credentials on its next check-in.
-1. Trigger the check-in on the device, so that it re-provisions immediately instead of waiting for the next scheduled poll. Use one of the following methods:
+1. Trigger provisioning on the device. Otherwise, the device only reprovisions when nRF Cloud rejects its current credentials. Use one of the following methods:
 
     - **Shell**: Run `att_cloud provision`.
     - **Cloud**: Update the device shadow with `{"desired": {"command": [1, 1]}}`.
@@ -141,4 +138,4 @@ If a device is already claimed on another project, you must release it there bef
 
 Both actions permanently remove the device's fleet data, which is the historical messages and the configuration. You must onboard a deleted device again to reconnect it.
 
-For more information, see [Deleting, unclaiming, and deactivating devices](https://docs.nrfcloud.com/docs/nrfcloud/secure-device-onboarding#deleting-unclaiming-and-deactivating-devices) in the nRF Cloud documentation.
+For more information, see [Remove a device](https://docs.nrfcloud.com/docs/nrfcloud/device-onboarding#remove-a-device) in the nRF Cloud documentation.

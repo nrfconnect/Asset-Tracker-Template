@@ -28,8 +28,9 @@ The module publishes the following output message:
 - **ENVIRONMENTAL_SENSOR_SAMPLE_RESPONSE**: Returns collected environmental data with the following fields:
 
     - `temperature`: Temperature value in degrees Celsius.
-    - `pressure`: Atmospheric pressure in Pascals.
     - `humidity`: Relative humidity percentage.
+    - `pressure`: Atmospheric pressure in Pascals.
+    - `timestamp`: Sample time in milliseconds. Unix time if the clock is synchronized, otherwise uptime.
 
 The message structure used by the Environmental module is defined in `environmental.h`:
 
@@ -37,8 +38,9 @@ The message structure used by the Environmental module is defined in `environmen
 struct environmental_msg {
     enum environmental_msg_type type;
     double temperature;
-    double pressure;
     double humidity;
+    double pressure;
+    int64_t timestamp;
 };
 ```
 

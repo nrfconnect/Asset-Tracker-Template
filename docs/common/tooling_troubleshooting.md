@@ -22,27 +22,17 @@ To list all available commands, run `help`:
 ```bash
 uart:~$ help
 Available commands:
-  app                          : Application version information commands
   at                           : Execute an AT command
   att_button                   : Asset Tracker Template Button module commands
   att_cloud                    : Asset Tracker Template Cloud module commands
   att_fota                     : Asset Tracker Template FOTA module commands
   att_network                  : Asset Tracker Template Network module commands
-  att_power                    : Asset Tracker Template Power module commands
   att_storage                  : Asset Tracker Template Storage module commands
   clear                        : Clear screen.
-  date                         : Date commands
-  device                       : Device commands
-  devmem                       : Read/write physical memory
-                                 Usage:
-                                 Read memory at address with optional width:
-                                 devmem <address> [<width>]
-                                 Write memory at address with mandatory width
-                                 and value:
-                                 devmem <address> <width> <value>
   help                         : Prints the help message.
   history                      : Command history.
   kernel                       : Kernel commands
+  mflt                         : Memfault Test Commands
   pm                           : PM commands
   rem                          : Ignore lines beginning with 'rem '
   resize                       : Console gets terminal screen size or assumes
@@ -72,7 +62,7 @@ The `att_cloud provision` command contacts the nRF Provisioning Service:
 
 ```bash
 uart:~$ att_cloud provision
-[00:00:42.258,361] <dbg> cloud: state_connected_ready_run: Provisioning request received
+[00:00:42.258,361] <dbg> cloud: handle_cloud_channel_message: Provisioning request received
 [00:00:42.258,453] <dbg> cloud: state_connected_exit: state_connected_exit
 ...
 [00:00:45.086,273] <dbg> nrf_provisioning_coap: request_commands: Path: p/cmd?after=&rxMaxSize=4096&txMaxSize=4096&limit=5
@@ -110,8 +100,8 @@ uart:~$ att_network disconnect
 [00:00:37.196,746] <wrn> network: Not registered, check rejection cause
 [00:00:37.197,021] <dbg> network: lte_lc_evt_handler: PDN connection network detached
 [00:00:37.198,608] <dbg> cloud: state_connected_paused_entry: state_connected_paused_entry
-[00:00:37.198,974] <dbg> main: wait_for_trigger_exit: wait_for_trigger_exit
-[00:00:37.199,005] <dbg> main: idle_entry: idle_entry
+[00:00:37.198,974] <inf> main: connected_waiting_exit
+[00:00:37.199,005] <inf> main: disconnected_entry
 [00:00:37.205,444] <dbg> network: state_disconnected_entry: state_disconnected_entry
 ```
 
@@ -224,19 +214,19 @@ These options configure the Thread Analyzer to print thread information every 30
 [00:00:30.725,769] <inf> thread_analyzer:                      : Total CPU cycles used: 0
 [00:00:30.725,891] <inf> thread_analyzer:  thread_analyzer     : STACK: unused 480 usage 544 / 1024 (53 %); CPU: 0 %
 [00:00:30.725,921] <inf> thread_analyzer:                      : Total CPU cycles used: 148
-[00:00:30.725,982] <inf> thread_analyzer:  power_task_id       : STACK: unused 168 usage 1176 / 1344 (87 %); CPU: 0 %
+[00:00:30.725,982] <inf> thread_analyzer:  power_module_thread_id: STACK: unused 168 usage 1176 / 1344 (87 %); CPU: 0 %
 [00:00:30.726,013] <inf> thread_analyzer:                      : Total CPU cycles used: 85
 [00:00:30.726,104] <inf> thread_analyzer:  network_module_thread_id: STACK: unused 160 usage 1504 / 1664 (90 %); CPU: 0 %
 [00:00:30.726,165] <inf> thread_analyzer:                      : Total CPU cycles used: 2011
 [00:00:30.726,257] <inf> thread_analyzer:  location_module_thread_id: STACK: unused 216 usage 1000 / 1216 (82 %); CPU: 0 %
 [00:00:30.726,287] <inf> thread_analyzer:                      : Total CPU cycles used: 185
-[00:00:30.726,440] <inf> thread_analyzer:  fota_task_id        : STACK: unused 968 usage 1536 / 2504 (61 %); CPU: 0 %
+[00:00:30.726,440] <inf> thread_analyzer:  fota_module_thread_id: STACK: unused 968 usage 1536 / 2504 (61 %); CPU: 0 %
 [00:00:30.726,470] <inf> thread_analyzer:                      : Total CPU cycles used: 187
-[00:00:30.726,562] <inf> thread_analyzer:  environmental_task_id: STACK: unused 168 usage 856 / 1024 (83 %); CPU: 0 %
+[00:00:30.726,562] <inf> thread_analyzer:  environmental_module_thread_id: STACK: unused 168 usage 856 / 1024 (83 %); CPU: 0 %
 [00:00:30.726,593] <inf> thread_analyzer:                      : Total CPU cycles used: 37
 [00:00:30.726,715] <inf> thread_analyzer:  coap_client_recv_thread: STACK: unused 592 usage 688 / 1280 (53 %); CPU: 0 %
 [00:00:30.726,745] <inf> thread_analyzer:                      : Total CPU cycles used: 273
-[00:00:30.726,867] <inf> thread_analyzer:  cloud_thread_id: STACK: unused 328 usage 3000 / 3328 (90 %); CPU: 0 %
+[00:00:30.726,867] <inf> thread_analyzer:  cloud_module_thread_id: STACK: unused 328 usage 3000 / 3328 (90 %); CPU: 0 %
 [00:00:30.726,898] <inf> thread_analyzer:                      : Total CPU cycles used: 1081
 [00:00:30.726,959] <inf> thread_analyzer:  date_time_work_q    : STACK: unused 80 usage 368 / 448 (82 %); CPU: 0 %
 [00:00:30.726,989] <inf> thread_analyzer:                      : Total CPU cycles used: 11
@@ -279,7 +269,7 @@ For more information about how to debug hardfaults, see [How to debug a HardFaul
 
 ```bash
 *** Using Zephyr OS v4.0.99-7607c6585566 ***
-[00:00:00.756,317] <dbg> main: main: Main has started
+[00:00:00.756,317] <inf> main: Main has started
 [00:00:00.764,770] <err> os: ***** USAGE FAULT *****
 [00:00:00.772,552] <err> os:   Stack overflow (context area not valid)
 [00:00:00.781,951] <err> os: r0/a1:  0x0000267e  r1/a2:  0x0007b6f7  r2/a3:  0x0000267f
@@ -349,8 +339,8 @@ Here is some context for the exception:
 Here we can again look up the PC and LR in the non-secure image to find the offending function:
 
 ```bash
-~/dev/projects/att/Asset-Tracker-Template/app add-sensor-docs *18 !5 ❯ a2l 0x0003D7B6
-/dev/projects/att/Asset-Tracker-Template/app/src/main.c:789
+<path-to-zephyr-sdk>/arm-zephyr-eabi/bin/arm-zephyr-eabi-addr2line -e build/app/zephyr/zephyr.elf 0x0003D7B6
+<path-to-app-dir>/app/src/main.c:789
 ```
 
 Secure faults will display:
@@ -457,7 +447,7 @@ backoff_time        : 60 (0x3C)
 
 #### Memory section placement for state objects
 
-The template places all module state objects, which are the Main, Cloud, Location, Network, and Storage module objects, explicitly in the `.data` section of memory using the `__attribute__((section(".data")))` compiler attribute:
+The template places all module state objects, which are the Main, Cloud, Location, Network, FOTA, Environmental, Power, and Storage module objects, explicitly in the `.data` section of memory using the `__attribute__((section(".data")))` compiler attribute:
 
 ```c
 /* Place state object in .data section to ensure it is captured in coredumps
@@ -504,8 +494,8 @@ To set up remote debugging with Memfault, complete the following steps:
 
 1. Open the Memfault dashboard.
 
-    1. Log in at [nRF Cloud](https://nrfcloud.com). You land in the new Memfault-integrated nRF Cloud experience, which is the Memfault dashboard for your linked project.
-    1. Onboard the device in the new UI, under **Fleet** > **Devices** > **Add devices**, as described in [Connecting](connecting.md).
+    1. Log in at [nRF Cloud](https://nrfcloud.com). nRF Cloud is powered by Memfault, so the dashboard for your project is the Memfault dashboard.
+    1. Onboard the device under **Fleet** > **Devices** > **Add devices**, as described in [Connecting](connecting.md).
 
 1. Upload the firmware symbol file.
 
@@ -780,7 +770,7 @@ The nRF9151 DK does not ship with the nRF Cloud CoAP root CA in the developer se
 You can configure the device to capture modem traces continuously to external flash memory. After the capture, you can use a shell command to dump the stored traces over UART with the [Cellular Monitor app](https://docs.nordicsemi.com/bundle/nrf-connect-cellularmonitor/page/index.html) for storage and analysis.
 
 > [!NOTE]
-> On top of the following Kconfig options, the flash trace backend needs two things from devicetree: the modem trace shared-memory region, which the note in [UART tracing](#uart-tracing) describes, and a dedicated `modem_trace` flash partition. The `app/overlay-upload-modem-traces-to-memfault.overlay` file already declares both, and you can use it directly or copy it as a starting point. Pass it on the build command line with `-DEXTRA_DTC_OVERLAY_FILE="overlay-upload-modem-traces-to-memfault.overlay"`.
+> On top of the following Kconfig options, the flash trace backend needs two things from devicetree: the modem trace shared-memory region, as in `app/overlay-modem-trace-shmem.overlay`, and a dedicated `modem_trace` flash partition. The `app/overlay-upload-modem-traces-to-memfault.overlay` file already declares both, and you can use it directly or copy it as a starting point. Pass it on the build command line with `-DEXTRA_DTC_OVERLAY_FILE="overlay-upload-modem-traces-to-memfault.overlay"`.
 
 Add the following configuration to the `prj.conf` file:
 
