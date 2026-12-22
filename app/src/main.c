@@ -41,7 +41,7 @@ BUILD_ASSERT(CONFIG_APP_WATCHDOG_TIMEOUT_SECONDS >
 	     "Watchdog timeout must be greater than maximum message processing time");
 
 /* Register log module */
-LOG_MODULE_REGISTER(main, 4);
+LOG_MODULE_REGISTER(main, CONFIG_APP_LOG_LEVEL);
 
 /* Register subscriber */
 ZBUS_MSG_SUBSCRIBER_DEFINE(main_subscriber);
