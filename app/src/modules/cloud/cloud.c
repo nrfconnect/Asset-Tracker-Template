@@ -333,22 +333,23 @@ static void connect_to_cloud(const struct cloud_state_object *state_object)
 
 static uint32_t calculate_backoff_time(uint32_t attempts)
 {
-	uint32_t backoff_time = CONFIG_APP_CLOUD_BACKOFF_INITIAL_SECONDS;
+	uint64_t backoff_time = CONFIG_APP_CLOUD_BACKOFF_INITIAL_SECONDS;
 
 	/* Calculate backoff time */
 	if (IS_ENABLED(CONFIG_APP_CLOUD_BACKOFF_TYPE_EXPONENTIAL)) {
-		backoff_time = CONFIG_APP_CLOUD_BACKOFF_INITIAL_SECONDS << (attempts - 1);
+		/* Cap the shift so that the 64-bit result cannot overflow */
+		backoff_time = (uint64_t)CONFIG_APP_CLOUD_BACKOFF_INITIAL_SECONDS <<
+			       MIN(attempts - 1, 32U);
 	} else if (IS_ENABLED(CONFIG_APP_CLOUD_BACKOFF_TYPE_LINEAR)) {
-		backoff_time = CONFIG_APP_CLOUD_BACKOFF_INITIAL_SECONDS +
-			((attempts - 1) * CONFIG_APP_CLOUD_BACKOFF_LINEAR_INCREMENT_SECONDS);
+		backoff_time += (uint64_t)(attempts - 1) *
+				CONFIG_APP_CLOUD_BACKOFF_LINEAR_INCREMENT_SECONDS;
 	}
 
-	__ASSERT(backoff_time <= CONFIG_APP_CLOUD_BACKOFF_MAX_SECONDS,
-		 "Backoff time exceeds maximum configured backoff time");
+	backoff_time = MIN(backoff_time, CONFIG_APP_CLOUD_BACKOFF_MAX_SECONDS);
 
-	LOG_DBG("Backoff time: %u seconds", backoff_time);
+	LOG_DBG("Backoff time: %u seconds", (uint32_t)backoff_time);
 
-	return backoff_time;
+	return (uint32_t)backoff_time;
 }
 
 static void backoff_timer_work_fn(struct k_work *work)
