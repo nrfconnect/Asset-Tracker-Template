@@ -17,8 +17,8 @@ The CI pipeline is composed of the following workflows:
 
 The following events trigger the CI pipeline:
 
-- **Pull request**: Runs `build.yml`, `sonarcloud.yml`, and `compliance.yml`. The pipeline runs no target tests on a pull request, to avoid instabilities.
-- **Push to main**: Runs `build-and-target-test.yml`, `sonarcloud.yml`, and `doc-sync.yml`. The pipeline runs only the fast target tests, which avoids excessively time-consuming tests.
+- **Pull request**: Runs `build.yml`, `compliance.yml`, `sonarcloud.yml` when source or build files change, and `markdown-link-checker.yml` when Markdown files change. By default, the pipeline runs no target tests on a pull request. Add the `ci-full-hw-test` label to a pull request from this repository to run the full nightly set of builds and target tests.
+- **Push to main**: Runs `build-and-target-test.yml` and `sonarcloud.yml` for changes outside `docs/`, and `doc-sync.yml` for changes in `docs/`. The pipeline runs only the fast target tests on the Thingy:91 X, which avoids excessively time-consuming tests.
 - **Nightly**: Runs `build-and-target-test.yml` with the full set of target tests. This includes slow tests, such as the full modem FOTA test and the application and MCUboot bootloader FOTA tests.
 
 ### Hardware tests
@@ -34,7 +34,7 @@ The hardware tests have the following characteristics:
     - Thingy:91 X
 - The workflow uses self-hosted runners labeled according to the connected device.
 - Parallel horizontal execution across different device types.
-- Parallel vertical execution on multiple jobs for the same device.
+- One job per test function. Jobs for the same device queue on the runner of that device.
 - The tests run in a containerized environment with hardware access.
 - The test runner is `pytest`.
 - The tests support Memfault integration for symbol file uploads.
@@ -66,8 +66,6 @@ The SonarCloud integration, [.github/workflows/sonarcloud.yml](https://github.co
 
 The compliance checks are implemented in [.github/workflows/compliance.yml](https://github.com/nrfconnect/Asset-Tracker-Template/blob/main/.github/workflows/compliance.yml) and include the following checks:
 
-- Codeowners validation.
-- Devicetree compliance.
 - Git commit message linting.
 - Identity checks.
 - Code style and formatting, called Nits.
@@ -81,7 +79,7 @@ The documentation sync workflow, [.github/workflows/doc-sync.yml](https://github
 1. **Create documentation bundle**: Uses [create-doc-bundle.yml](https://github.com/nrfconnect/Asset-Tracker-Template/blob/main/.github/workflows/create-doc-bundle.yml) to package the documentation for external publishing.
 2. **Publish documentation**: Uploads the documentation bundle to the prod and dev documentation hosting platforms.
 
-The build workflow, [.github/workflows/build.yml](https://github.com/nrfconnect/Asset-Tracker-Template/blob/main/.github/workflows/build.yml), keeps the `gh-pages` branch in sync with main. The workflow merges main into `gh-pages` before it updates the badge JSON files and the interactive HTML reports for memory usage and power measurements on the [GitHub Pages site](https://nrfconnect.github.io/Asset-Tracker-Template).
+On nightly runs, the build workflow, [.github/workflows/build.yml](https://github.com/nrfconnect/Asset-Tracker-Template/blob/main/.github/workflows/build.yml), pushes the memory usage badge JSON files, history files, and interactive HTML reports to the `gh-pages` branch. The target test workflow, [.github/workflows/target-test.yml](https://github.com/nrfconnect/Asset-Tracker-Template/blob/main/.github/workflows/target-test.yml), does the same for the power measurements after the power test. The [GitHub Pages site](https://nrfconnect.github.io/Asset-Tracker-Template) serves these files.
 
 ### Key features
 

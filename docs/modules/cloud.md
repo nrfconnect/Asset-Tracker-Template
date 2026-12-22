@@ -40,7 +40,7 @@ module publishes `STORAGE_BATCH_CONSUME`, which removes it from the backend and
 primes the next item.
 
 The batch completes when `storage_batch_read()` returns `-ENODATA` (the Storage
-module's end-of-batch marker), returning the module to `STATE_CONNECTED_READY`.
+module's end-of-batch marker), returning the module to `STATE_CONNECTED_IDLE`.
 On a network send error, or on `STORAGE_BATCH_EMPTY` or `STORAGE_BATCH_ERROR`,
 the module aborts the session without consuming the item, so the data is retained for
 the next batch attempt. The `STATE_CONNECTED_SENDING_DATA` exit action issues
@@ -54,18 +54,12 @@ The Cloud module keeps shadow reports until nRF Cloud has acknowledged them. Thi
 `CLOUD_SHADOW_SET_REPORTED_CONFIG`, `CLOUD_SHADOW_UPDATE_REPORTED_CONFIG`, and
 `CLOUD_SHADOW_UPDATE_REPORTED_DEVICE` messages.
 
-```mermaid
-flowchart TD
-    A[Shadow report received] --> B[Store report]
-    B --> C{STATE_CONNECTED_READY?}
-    C -- No --> D[Wait for STATE_CONNECTED_READY]
-    D --> E
-    C -- Yes --> E[Send stored reports]
-    E --> F{Acknowledged?}
-    F -- Yes --> G[Remove report]
-    F -- No --> H[Keep report and reconnect]
-    H --> D
-```
+The module handles each shadow report as follows:
+
+1. The module stores the report.
+1. When the module is in, or next enters, the `STATE_CONNECTED_READY` state, it sends the stored reports.
+1. If nRF Cloud acknowledges a report, the module removes it.
+1. If a report is not acknowledged, the module keeps it, reconnects, and sends it again the next time it enters `STATE_CONNECTED_READY`.
 
 The module keeps the latest report of each type. A full configuration report
 (`CLOUD_SHADOW_SET_REPORTED_CONFIG`) replaces a stored configuration change report. When the module
@@ -119,7 +113,7 @@ You can configure the Cloud module with the following Kconfig options from `Kcon
 - **CONFIG_APP_CLOUD_CONFIRMABLE_MESSAGES**: Uses confirmable CoAP messages for reliability.
 - **CONFIG_APP_CLOUD_LOCATION_WIFI_CELL_DIST_MAX_M**: Maximum distance in meters between the Wi-Fi and cellular locations in a location request. If the distance is larger, nRF Cloud returns the cellular location. Set to 0 to use the nRF Cloud default.
 - **CONFIG_APP_CLOUD_BACKOFF_INITIAL_SECONDS**: Starting delay in seconds before reconnect attempts.
-- **CONFIG_APP_CLOUD_BACKOFF_TYPE**: Specifies the backoff strategy, which is none, linear, or exponential.
+- **APP_CLOUD_BACKOFF_TYPE** choice: Specifies the backoff strategy, which is none, linear (default), or exponential.
 - **CONFIG_APP_CLOUD_BACKOFF_TYPE_EXPONENTIAL**: Uses exponential backoff time. The module doubles the backoff time after each failed attempt until it reaches the maximum backoff time.
 - **CONFIG_APP_CLOUD_BACKOFF_TYPE_LINEAR**: Uses linear backoff time. The module increments the backoff time by a fixed amount after each failed attempt until it reaches the maximum backoff time.
 - **CONFIG_APP_CLOUD_BACKOFF_LINEAR_INCREMENT_SECONDS**: Defines how much time linear backoff adds after each failed attempt.
@@ -129,7 +123,6 @@ You can configure the Cloud module with the following Kconfig options from `Kcon
 - **CONFIG_APP_CLOUD_HANDLE_WRONG_SAMPLE_TIMESTAMPS_NOW**: Replaces invalid timestamps with the current time before sending to the cloud.
 - **CONFIG_APP_CLOUD_HANDLE_WRONG_SAMPLE_TIMESTAMPS_NO_TIMESTAMP**: Sends samples with invalid timestamps to the cloud with `NRF_CLOUD_NO_TIMESTAMP`, which makes nRF Cloud assign the timestamp on reception.
 - **CONFIG_APP_CLOUD_THREAD_STACK_SIZE**: Stack size for the Cloud module's main thread.
-- **CONFIG_APP_CLOUD_MESSAGE_QUEUE_SIZE**: Size of the zbus message queue.
 - **CONFIG_APP_CLOUD_WATCHDOG_TIMEOUT_SECONDS**: Watchdog timeout for the module's thread. This value must be larger than the message processing timeout.
 - **CONFIG_APP_CLOUD_MSG_PROCESSING_TIMEOUT_SECONDS**: Maximum time allowed for processing a single incoming message.
 

@@ -1,6 +1,6 @@
 # LED module
 
-The LED module controls the LEDs on the device using pulse width modulation (PWM) and timers to create blinking patterns. For devices with RGB LEDs, the module can set specific colors. For devices without RGB LEDs, the colors map to regular LEDs instead.
+The LED module controls the LEDs on the device using pulse width modulation (PWM) and timers to create blinking patterns. For devices with RGB LEDs, the module can set specific colors.
 
 ## Messages
 
@@ -48,7 +48,7 @@ Instead of using a state machine, the LED module operates as follows:
 
     - Cancels any existing blink pattern.
     - Saves the new LED state, which is the colors and the timing.
-    - Turns the LED on with the specified color.
+    - Turns the LED on with the specified color, or off if `repetitions` is `0`.
 
 1. When the message specifies a blinking pattern, which means that `repetitions` is not `0`, the module performs the following steps:
 
@@ -59,7 +59,7 @@ Instead of using a state machine, the LED module operates as follows:
 
 When `repetitions` is `-1`, the blinking continues indefinitely, or until the module receives a new message.
 
-The module handles error cases gracefully and reports issues through logging.
+On PWM or timer errors, the module logs the error and sends a fatal error.
 
 ## Configuration
 

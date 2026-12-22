@@ -30,7 +30,7 @@
  * the inactive slot is queried. Upload to both software types, with the same component version:
  *   mcuboot-s0: signed_by_mcuboot_and_b0_mcuboot.bin
  *   mcuboot-s1: signed_by_mcuboot_and_b0_mcuboot_s1_variant.bin
- * The component version is "mcuboot_<mcuboot CONFIG_FW_INFO_FIRMWARE_VERSION>", e.g. "mcuboot_2".
+ * The component version is the MCUboot CONFIG_FW_INFO_FIRMWARE_VERSION, e.g. "2".
  */
 static int bootloader_version_get(bool target_s0, char *buf, size_t buf_len)
 {

@@ -65,7 +65,7 @@ enum location_msg_type {
 
 You can configure the Location module with the following Kconfig options from `Kconfig.location`:
 
-- **CONFIG_APP_LOCATION**: Enables the Location module. The option is selected automatically when **CONFIG_LOCATION** is enabled.
+- **CONFIG_APP_LOCATION**: Enables the Location module. The option is enabled by default when **CONFIG_LOCATION** is enabled.
 - **CONFIG_APP_LOCATION_THREAD_STACK_SIZE**: Stack size for the Location module's main thread.
 - **CONFIG_APP_LOCATION_WATCHDOG_TIMEOUT_SECONDS**: Watchdog timeout for the module's thread, 120 seconds by default.
   The timeout covers the following periods:

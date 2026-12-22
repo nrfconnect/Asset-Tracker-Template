@@ -7,12 +7,12 @@ The template can update the following components of a device in one release:
 | Component | Memfault software type | Image |
 | --- | --- | --- |
 | Application | `app` | `zephyr.signed.bin` (`-update-signed.bin` release artifact) |
-| Modem firmware, delta | `mfw` (`CONFIG_MEMFAULT_FOTA_MODEM_SOFTWARE_TYPE`) [^1] | Delta image from one modem firmware version to another |
-| Modem firmware, full | `mfw-full` (`CONFIG_APP_FOTA_MODEM_FULL_SOFTWARE_TYPE`) [^1] | Full modem firmware image (`.cbor`) |
+| Modem firmware, delta | `mfw` (`CONFIG_MEMFAULT_FOTA_MODEM_SOFTWARE_TYPE`) | Delta image from one modem firmware version to another |
+| Modem firmware, full | `mfw-full` (`CONFIG_APP_FOTA_MODEM_FULL_SOFTWARE_TYPE`) | Full modem firmware image (`.cbor`) |
 | Bootloader (MCUboot), slot 0 image | `mcuboot-s0` | `signed_by_mcuboot_and_b0_mcuboot.bin` of the DFU package |
 | Bootloader (MCUboot), slot 1 image | `mcuboot-s1` | `signed_by_mcuboot_and_b0_mcuboot_s1_variant.bin` of the DFU package |
 
-[^1]: For bandwidth optimization it is recommended to use delta updates for the modem firmware whenever possible. As component updates are checked in lexicographical order it is recommended to name modem firmware components accordingly.
+Use delta updates for the modem firmware whenever possible to save bandwidth.
 
 ## Firmware versioning
 
@@ -46,7 +46,7 @@ Memfault only offers a version that sorts after the version that the device repo
 
 - A pre-release version sorts before the plain release. For example, `1.2.3-rc1` sorts before `1.2.3`, so a device that runs `1.2.3` is not offered `1.2.3-rc1`.
 - A component version is compared as a string. A modem component version that must be offered to a device that reports `mfw_nrf91x1_2.0.4` must sort after it, for example `mfw_nrf91x1_2.0.5`.
-- The bootloader component version is `mcuboot_<version>`, where `<version>` is the `CONFIG_FW_INFO_FIRMWARE_VERSION` of the MCUboot image, for example `mcuboot_3`. The device reports the version of the bootloader that is running, as `mcuboot_2` for example.
+- The bootloader component version is the `CONFIG_FW_INFO_FIRMWARE_VERSION` of the MCUboot image, for example `3`. The device reports the version of the bootloader that is running, for example `2`.
 
 ### Preparing firmware
 
@@ -80,7 +80,7 @@ To verify that an update succeeded, check the version that the device reports in
 
 ## Performing FOTA updates
 
-You manage FOTA updates with Memfault releases. After you deploy a release to the cohort of a device, the device checks for updates automatically at a configured interval and when the user triggers a check, for example with a button press. To trigger a check manually during development, connect to the device shell and run the following command:
+You manage FOTA updates with Memfault releases. After you deploy a release to the cohort of a device, the device checks for updates when it connects to the cloud, every time it sends data to the cloud, and when the user triggers a check, for example with a long button press. To trigger a check manually during development, connect to the device shell and run the following command:
 
 ```bash
 att_fota poll
@@ -114,7 +114,7 @@ export HARDWARE_VERSION=<hardware-version-of-the-device>   # for example thingy9
 export COHORT=<cohort-of-the-device>
 ```
 
-For the FOTA tests of this repository, see [tests/on_target/README.md](../../tests/on_target/README.md).
+For the FOTA tests of this repository, see [tests/on_target/README.md](https://github.com/nrfconnect/Asset-Tracker-Template/blob/main/tests/on_target/README.md).
 
 #### Complete update workflow
 
@@ -157,14 +157,14 @@ To deploy a firmware update, complete the following steps:
       --hardware-version ${HARDWARE_VERSION} \
       --software-type mcuboot-s0 \
       --software-version ${RELEASE_VERSION} \
-      --component-version mcuboot_3 \
+      --component-version 3 \
       signed_by_mcuboot_and_b0_mcuboot.bin
 
     memfault upload-ota-payload \
       --hardware-version ${HARDWARE_VERSION} \
       --software-type mcuboot-s1 \
       --software-version ${RELEASE_VERSION} \
-      --component-version mcuboot_3 \
+      --component-version 3 \
       signed_by_mcuboot_and_b0_mcuboot_s1_variant.bin
     ```
 
@@ -178,7 +178,7 @@ To deploy a firmware update, complete the following steps:
       --cohort ${COHORT}
     ```
 
-1. Trigger a poll on the device with `att_fota poll`, or wait for the next periodic poll. The device logs `FOTA Job: <type>` when it finds an update.
+1. Trigger a poll on the device with `att_fota poll`, or wait for the next data send. The device logs `FOTA Job: <job ID>, type: <type>` when it finds an update.
 
 1. Verify the update, as described in [Version verification](#version-verification).
 

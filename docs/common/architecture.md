@@ -42,11 +42,11 @@ The following steps show the simplified flow of a typical operation:
 
 Each module follows a similar design:
 
-- **Message channel**: Each module defines its own zbus channel. With some exceptions, a single channel is used for all messages that are specific to a module.
+- **Message channel**: Each module, except the UART Power Control module, defines its own zbus channel. With some exceptions, a single channel is used for all messages that are specific to a module.
 - **Message types**: Each module exposes a set of input and output message types. These can be considered events in the state machine sense and might have associated data.
 - **State machine**: Most modules implement a state machine using SMF to manage their internal state and behavior.
 - **Thread**: Most modules have dedicated threads.
-- **Watchdog**: A task watchdog monitors each module thread. Each thread periodically calls `task_wdt_feed()` to feed its watchdog. If a thread fails to feed its watchdog within its configured timeout, the system resets.
+- **Watchdog**: A task watchdog monitors each module thread that processes messages. Each thread periodically calls `task_wdt_feed()` to feed its watchdog. If a thread fails to feed its watchdog within its configured timeout, the system resets.
 - **Initialization**: Modules are initialized at system startup, either through `SYS_INIT()` or in their dedicated thread through `K_THREAD_DEFINE()`.
 
 ### Module interfaces
@@ -138,7 +138,7 @@ In the Asset Tracker Template, the fields of the `ZBUS_CHAN_DEFINE` macro are po
 - **Message data type**: The data type used to hold message data. The name comes from the channel name.
 - **Validator function**: Not used.
 - **User data**: Not used.
-- **Initial observers**: The initial observer list is empty. Observers are added in the relevant modules later.
+- **Initial observers**: The initial observer list is empty for public channels. Observers are added in the relevant modules later. Some private channels list the owning module's subscriber directly.
 - **Message initialization**: The initial value stored in the channel. This field is not used, so it is set to `ZBUS_MSG_INIT(0)`.
 
 > [!NOTE]
@@ -238,7 +238,7 @@ In zbus, structures called _observers_ receive messages on one or more zbus chan
 
 #### Message subscribers
 
-The message subscriber is the most common observer in the Asset Tracker Template. A message subscriber receives messages asynchronously. It is used by any module that has its own thread.
+The message subscriber is the most common observer in the Asset Tracker Template. A message subscriber receives messages asynchronously. It is used by every module that processes messages in its own thread.
 
 A message subscriber queues up messages that are received while the module is busy processing another message. The module then processes the messages in the order they were received. An incoming message can never interrupt the processing of another message.
 
@@ -262,9 +262,10 @@ In modules that subscribe to multiple channels, a channel list macro is used to 
 
 ```c
 #define CHANNEL_LIST(X)	                               \
-        X(CLOUD_CHAN,           struct cloud_msg)      \
-        X(BUTTON_CHAN,          struct button_msg)     \
-        /* ... more channels ... */
+        X(cloud_chan,           struct cloud_msg)      \
+        X(fota_chan,            struct fota_msg)       \
+        /* ... more channels ... */                    \
+        IF_ENABLED(CONFIG_APP_BUTTON, (X(button_chan, struct button_msg)))
 
 #define ADD_OBSERVERS(_chan, _type) ZBUS_CHAN_ADD_OBS(_chan, main_subscriber, 0);
 CHANNEL_LIST(ADD_OBSERVERS)

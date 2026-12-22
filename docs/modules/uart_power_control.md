@@ -5,7 +5,7 @@ The UART Power Control module suspends and resumes UART peripherals based on VBU
 When the module is enabled, it performs the following tasks:
 
 - Subscribes to VBUS detected and removed events from the nPM1300 charger.
-- Suspends `uart0` and `uart1` (and the modem trace UART, if configured) when VBUS is removed.
+- Suspends `uart0` and `uart1` when VBUS is removed. If `CONFIG_NRF_MODEM_LIB_TRACE_BACKEND_UART` is enabled, it turns off modem traces first.
 - Resumes the same UARTs when VBUS is detected.
 
 ## Architecture
@@ -40,7 +40,7 @@ The module needs the following nodes to be present and enabled in devicetree:
 
 The module has the following limitations:
 
-- The module only touches the trace UART when `CONFIG_NRF_MODEM_LIB_TRACE_BACKEND_UART` is enabled.
+- The module only changes the modem trace level when `CONFIG_NRF_MODEM_LIB_TRACE_BACKEND_UART` is enabled.
 - After suspend, the shell on the affected UART is unreachable until VBUS is reconnected.
 
 ## Related pages

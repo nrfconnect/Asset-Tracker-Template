@@ -24,7 +24,7 @@ The complete device shadow structure is defined in the [Concise Data Definition 
 - The device samples sensors and location at `sample_interval`.
 - The device buffers the data locally.
 - The device sends the buffered data when the number of buffered records reaches `storage_threshold`.
-- The device polls the shadow and checks for FOTA jobs when a send cycle starts.
+- The device polls the shadow and checks for FOTA jobs after each send cycle completes, and once when it first connects to the cloud.
 
 > [!NOTE]
 > Setting `storage_threshold` to `1` means that the device sends data immediately after each sample.
@@ -100,7 +100,7 @@ curl "$BASE/long-range/devices/$DEVICE_ID/state" \
   -H "Authorization: Bearer $NRFCLOUD_OAT"
 ```
 
-For more information, see [Device Shadow](https://docs.nrfcloud.com/docs/nrfcloud/device-shadow) and [Transitioning the REST API](https://docs.nrfcloud.com/docs/nrfcloud/rest-api-transition) in the nRF Cloud documentation.
+For more information, see [Device Shadow](https://docs.nrfcloud.com/docs/nrfcloud/device-shadow) in the nRF Cloud documentation.
 
 ### Sending commands through REST API
 
@@ -194,7 +194,7 @@ To set the buffer size and the number of records per data type, set the followin
 
 ```kconfig
 CONFIG_APP_STORAGE_MAX_RECORDS_PER_TYPE=8      # Records per data type
-CONFIG_APP_STORAGE_BATCH_BUFFER_SIZE=256       # Batch buffer size
+CONFIG_APP_STORAGE_BATCH_BUFFER_SIZE=512       # Batch buffer size
 CONFIG_APP_STORAGE_INITIAL_THRESHOLD=4         # Number of records to trigger cloud update
 ```
 
@@ -306,7 +306,8 @@ The access point name (APN) is a network identifier that the device uses to conn
 - **Manual configuration**: If needed, you can configure the APN through Kconfig:
 
     ```kconfig
-    CONFIG_PDN_DEFAULT_APN="Access point name"
+    CONFIG_LTE_LC_PDN_DEFAULTS_OVERRIDE=y
+    CONFIG_LTE_LC_PDN_DEFAULT_APN="Access point name"
     ```
 
 You typically configure the APN in the following scenarios:

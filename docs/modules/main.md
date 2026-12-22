@@ -24,7 +24,7 @@ The module uses the following zbus channels, both for subscribing to incoming da
 | `led_chan`             | Update LED patterns to indicate system state.                                              |
 | `location_chan`        | Request new location data when samples are due.                                            |
 | `network_chan`         | Control LTE network connection and track cellular connectivity events.                     |
-| `power_chan`           | Request battery status and initiate low-power mode.                                        |
+| `power_chan`           | Request battery samples and track Power module readiness.                                  |
 | `timer_chan`           | Handle timer events for sampling.                                                          |
 
 ## Firmware updates (FOTA)
@@ -37,7 +37,7 @@ Before the device can reboot or apply a full modem image, the FOTA module may ne
 
 When the update is ready to take effect, the FOTA module publishes `FOTA_REQUEST_REBOOT`. The Main module clears buffered sample data by publishing `STORAGE_CLEAR` on `storage_chan`, then transitions to `STATE_REBOOTING`. Wiping storage before reboot avoids carrying stale or incompatible data into the new firmware.
 
-If the update fails or is canceled, the FOTA module publishes `FOTA_ABORTED` and the Main module returns to the state it was in before the download started.
+If the update fails or is canceled, the FOTA module publishes `FOTA_ABORTED` and the Main module returns to `STATE_CONNECTED` or `STATE_DISCONNECTED`, depending on the current cloud connection.
 
 For operator steps, see [Firmware updates (FOTA)](../common/fota.md).
 
@@ -55,6 +55,6 @@ The Main module uses LED colors to indicate different device states:
 You can configure the Main module with the following Kconfig options:
 
 - **CONFIG_APP_LOG_LEVEL**: Controls the logging level for the Main module.
-- **CONFIG_APP_SAMPLING_INTERVAL_SECONDS**: Default sensor data sampling interval in buffer mode. Triggers sensor sampling and location search.
+- **CONFIG_APP_SAMPLING_INTERVAL_SECONDS**: Default interval between samples. Each sample triggers sensor sampling and a location search.
 - **CONFIG_APP_MSG_PROCESSING_TIMEOUT_SECONDS**: Maximum time allowed for processing a single message.
 - **CONFIG_APP_WATCHDOG_TIMEOUT_SECONDS**: Defines the watchdog timeout for the Main module.

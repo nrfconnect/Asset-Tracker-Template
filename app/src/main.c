@@ -378,7 +378,7 @@ static void poll_triggers_send(void)
 		return;
 	}
 
-	/* Get the latest device configuration by polling the desired section of the shadow */
+	/* Get the latest device configuration by polling the delta section of the shadow */
 	poll_shadow_send(CLOUD_SHADOW_GET_DELTA);
 }
 
